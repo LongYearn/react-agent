@@ -23,33 +23,33 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class LoongAgentAutoConfigurationTest {
+class ReactAgentAutoConfigurationTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(LoongAgentAutoConfiguration.class))
+            .withConfiguration(AutoConfigurations.of(ReactAgentAutoConfiguration.class))
             .withUserConfiguration(StubRouterConfiguration.class)
             .withPropertyValues(
-                    "loong-agent.default-agent=agent-a",
-                    "loong-agent.request-timeout=10s",
-                    "loong-agent.agents.agent-a.name=Agent A",
-                    "loong-agent.agents.agent-a.provider=stub",
-                    "loong-agent.agents.agent-a.model=stub-a",
-                    "loong-agent.agents.agent-a.sys-prompt=你是 Agent A",
-                    "loong-agent.agents.agent-a.tools[0]=web-search",
-                    "loong-agent.agents.agent-a.tools[1]=weather",
-                    "loong-agent.agents.agent-b.name=Agent B",
-                    "loong-agent.agents.agent-b.provider=stub",
-                    "loong-agent.agents.agent-b.model=stub-b",
-                    "loong-agent.agents.agent-b.sys-prompt=你是 Agent B",
-                    "loong-agent.agents.agent-b.tools[0]=weather");
+                    "loongmain.agent.default-agent=agent-a",
+                    "loongmain.agent.request-timeout=10s",
+                    "loongmain.agent.agents.agent-a.name=Agent A",
+                    "loongmain.agent.agents.agent-a.provider=stub",
+                    "loongmain.agent.agents.agent-a.model=stub-a",
+                    "loongmain.agent.agents.agent-a.sys-prompt=你是 Agent A",
+                    "loongmain.agent.agents.agent-a.tools[0]=web-search",
+                    "loongmain.agent.agents.agent-a.tools[1]=weather",
+                    "loongmain.agent.agents.agent-b.name=Agent B",
+                    "loongmain.agent.agents.agent-b.provider=stub",
+                    "loongmain.agent.agents.agent-b.model=stub-b",
+                    "loongmain.agent.agents.agent-b.sys-prompt=你是 Agent B",
+                    "loongmain.agent.agents.agent-b.tools[0]=weather");
 
     @Test
     void createsMultipleAgentsWithIndependentContextsAndSelectedTools() {
         contextRunner.run(context -> {
             assertNull(context.getStartupFailure());
             StubModels models = context.getBean(StubModels.class);
-            LoongAgentManager manager = context.getBean(LoongAgentManager.class);
-            LoongAgentService service = context.getBean(LoongAgentService.class);
+            ReactAgentManager manager = context.getBean(ReactAgentManager.class);
+            ReactAgentService service = context.getBean(ReactAgentService.class);
 
             assertEquals(List.of("agent-a", "agent-b"), List.copyOf(manager.agentKeys()));
             assertEquals("agent-a", manager.defaultAgentKey());
@@ -62,13 +62,13 @@ class LoongAgentAutoConfigurationTest {
             assertNotSame(agentA, agentB);
             assertThrows(IllegalArgumentException.class, () -> manager.getAgent("missing"));
 
-            LoongAgentChatResponse firstA = service.chat(new LoongAgentChatRequest(
+            ReactAgentChatResponse firstA = service.chat(new ReactAgentChatRequest(
                     "agent-a", "user-1", null, "A 的第一句话"));
             assertNotNull(firstA.sessionId());
             assertEquals("agent-a", firstA.agentKey());
             assertEquals("回复 A", firstA.reply());
 
-            LoongAgentChatResponse firstB = service.chat(new LoongAgentChatRequest(
+            ReactAgentChatResponse firstB = service.chat(new ReactAgentChatRequest(
                     "agent-b", "user-1", firstA.sessionId(), "B 的第一句话"));
             assertEquals("agent-b", firstB.agentKey());
             assertEquals("回复 B", firstB.reply());
@@ -79,13 +79,13 @@ class LoongAgentAutoConfigurationTest {
             assertTrue(bFirst.contains("B 的第一句话"));
             assertFalse(bFirst.contains("A 的第一句话"));
 
-            service.chat(new LoongAgentChatRequest(
+            service.chat(new ReactAgentChatRequest(
                     "agent-b", "user-1", firstA.sessionId(), "B 的第二句话"));
             String bSecond = texts(models.modelB.messageCalls().get(1));
             assertTrue(bSecond.contains("B 的第一句话"));
             assertTrue(bSecond.contains("B 的第二句话"));
 
-            service.chat(new LoongAgentChatRequest(
+            service.chat(new ReactAgentChatRequest(
                     "agent-a", "user-1", firstA.sessionId(), "A 的第二句话"));
             String aSecond = texts(models.modelA.messageCalls().get(1));
             assertTrue(aSecond.contains("你是 Agent A"));
@@ -93,8 +93,8 @@ class LoongAgentAutoConfigurationTest {
             assertTrue(aSecond.contains("A 的第二句话"));
             assertFalse(aSecond.contains("B 的第一句话"));
 
-            LoongAgentChatResponse defaultResponse = service.chat(
-                    new LoongAgentChatRequest(null, "user-2", null, "默认 Agent"));
+            ReactAgentChatResponse defaultResponse = service.chat(
+                    new ReactAgentChatRequest(null, "user-2", null, "默认 Agent"));
             assertEquals("agent-a", defaultResponse.agentKey());
 
             List<String> aTools = models.modelA.toolCalls().get(0).stream()
@@ -114,7 +114,7 @@ class LoongAgentAutoConfigurationTest {
             assertFalse(bTools.contains("amap_geocode"));
 
             service.clearContext("agent-b", "user-1", firstA.sessionId());
-            service.chat(new LoongAgentChatRequest(
+            service.chat(new ReactAgentChatRequest(
                     "agent-b", "user-1", firstA.sessionId(), "B 重新开始"));
             String afterClear = texts(
                     models.modelB.messageCalls().get(models.modelB.messageCalls().size() - 1));
@@ -128,18 +128,18 @@ class LoongAgentAutoConfigurationTest {
     void bindsMcpConfiguration() {
         contextRunner
                 .withPropertyValues(
-                        "loong-agent.mcp.enabled=false",
-                        "loong-agent.mcp.fail-fast=false",
-                        "loong-agent.mcp.servers.local.transport=streamable-http",
-                        "loong-agent.mcp.servers.local.url=http://localhost:9000/mcp",
-                        "loong-agent.mcp.servers.local.headers.Authorization=Bearer token",
-                        "loong-agent.mcp.servers.local.protocol-versions[0]=2024-11-05")
+                        "loongmain.agent.mcp.enabled=false",
+                        "loongmain.agent.mcp.fail-fast=false",
+                        "loongmain.agent.mcp.servers.local.transport=streamable-http",
+                        "loongmain.agent.mcp.servers.local.url=http://localhost:9000/mcp",
+                        "loongmain.agent.mcp.servers.local.headers.Authorization=Bearer token",
+                        "loongmain.agent.mcp.servers.local.protocol-versions[0]=2024-11-05")
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    LoongAgentProperties properties =
-                            context.getBean(LoongAgentProperties.class);
+                    ReactAgentProperties properties =
+                            context.getBean(ReactAgentProperties.class);
                     assertEquals(false, properties.getMcp().isFailFast());
-                    LoongAgentProperties.McpServer server =
+                    ReactAgentProperties.McpServer server =
                             properties.getMcp().getServers().get("local");
                     assertNotNull(server);
                     assertEquals("streamable-http", server.getTransport());
@@ -153,7 +153,7 @@ class LoongAgentAutoConfigurationTest {
     void rejectsUnknownAgentToolAtStartup() {
         contextRunner
                 .withPropertyValues(
-                        "loong-agent.agents.agent-a.tools[0]=unknown-tool")
+                        "loongmain.agent.agents.agent-a.tools[0]=unknown-tool")
                 .run(context -> assertNotNull(context.getStartupFailure()));
     }
 

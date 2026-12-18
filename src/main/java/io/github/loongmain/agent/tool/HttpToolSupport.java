@@ -24,25 +24,25 @@ final class HttpToolSupport {
         try {
             HttpResponse response = transport.execute(request);
             if (response == null) {
-                throw new LoongAgentToolException(operation + " 返回了空响应");
+                throw new ReactAgentToolException(operation + " 返回了空响应");
             }
             if (!response.isSuccessful()) {
-                throw new LoongAgentToolException(
+                throw new ReactAgentToolException(
                         operation + " 请求失败，HTTP " + response.getStatusCode()
                                 + "，响应: " + abbreviate(response.getBody()));
             }
             return response;
-        } catch (LoongAgentToolException ex) {
+        } catch (ReactAgentToolException ex) {
             throw ex;
         } catch (RuntimeException ex) {
-            throw new LoongAgentToolException(
+            throw new ReactAgentToolException(
                     operation + " 请求异常: " + ex.getMessage(), ex);
         }
     }
 
     static Map<String, Object> parseMap(String body, String operation) {
         if (body == null || body.isBlank()) {
-            throw new LoongAgentToolException(operation + " 返回了空响应体");
+            throw new ReactAgentToolException(operation + " 返回了空响应体");
         }
         try {
             Object parsed = io.agentscope.core.util.JsonUtils.getJsonCodec()
@@ -50,7 +50,7 @@ final class HttpToolSupport {
             Map<String, Object> map = asMap(parsed);
             return map;
         } catch (RuntimeException ex) {
-            throw new LoongAgentToolException(
+            throw new ReactAgentToolException(
                     operation + " 返回了无法解析的 JSON: " + abbreviate(body), ex);
         }
     }

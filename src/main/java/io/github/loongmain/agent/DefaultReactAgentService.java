@@ -9,21 +9,21 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * {@link LoongAgentService} 默认实现。
+ * {@link ReactAgentService} 默认实现。
  */
-class DefaultLoongAgentService implements LoongAgentService {
+class DefaultReactAgentService implements ReactAgentService {
 
-    private final LoongAgentManager agentManager;
-    private final LoongAgentProperties properties;
+    private final ReactAgentManager agentManager;
+    private final ReactAgentProperties properties;
 
-    DefaultLoongAgentService(LoongAgentManager agentManager,
-                             LoongAgentProperties properties) {
+    DefaultReactAgentService(ReactAgentManager agentManager,
+                             ReactAgentProperties properties) {
         this.agentManager = Objects.requireNonNull(agentManager, "agentManager");
         this.properties = Objects.requireNonNull(properties, "properties");
     }
 
     @Override
-    public Mono<LoongAgentChatResponse> chatAsync(LoongAgentChatRequest request) {
+    public Mono<ReactAgentChatResponse> chatAsync(ReactAgentChatRequest request) {
         return Mono.defer(() -> {
             if (request == null) {
                 return Mono.error(new IllegalArgumentException("对话请求不能为 null"));
@@ -44,7 +44,7 @@ class DefaultLoongAgentService implements LoongAgentService {
                     .build();
 
             return agent.call(request.message(), context)
-                    .map(reply -> new LoongAgentChatResponse(
+                    .map(reply -> new ReactAgentChatResponse(
                             agentKey,
                             userId,
                             sessionId,
@@ -53,7 +53,7 @@ class DefaultLoongAgentService implements LoongAgentService {
     }
 
     @Override
-    public LoongAgentChatResponse chat(LoongAgentChatRequest request) {
+    public ReactAgentChatResponse chat(ReactAgentChatRequest request) {
         return chatAsync(request).block();
     }
 
@@ -72,7 +72,7 @@ class DefaultLoongAgentService implements LoongAgentService {
         String defaultAgentKey = agentManager.defaultAgentKey();
         if (defaultAgentKey == null) {
             throw new IllegalStateException(
-                    "没有配置任何 LoongAgent，请检查 loong-agent.agents");
+                    "没有配置任何 ReactAgent，请检查 loongmain.agent.agents");
         }
         return defaultAgentKey;
     }

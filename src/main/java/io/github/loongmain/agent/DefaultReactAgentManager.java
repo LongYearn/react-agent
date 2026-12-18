@@ -10,18 +10,18 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * {@link LoongAgentManager} 默认实现。
+ * {@link ReactAgentManager} 默认实现。
  */
-class DefaultLoongAgentManager implements LoongAgentManager {
+class DefaultReactAgentManager implements ReactAgentManager {
 
-    private final Map<String, LoongAgentInstance> instances;
+    private final Map<String, ReactAgentInstance> instances;
     private final AtomicBoolean closed = new AtomicBoolean(false);
     private final String defaultAgentKey;
 
-    DefaultLoongAgentManager(LoongAgentProperties properties, LoongAgentFactory factory) {
-        Map<String, LoongAgentInstance> created = new LinkedHashMap<>();
+    DefaultReactAgentManager(ReactAgentProperties properties, ReactAgentFactory factory) {
+        Map<String, ReactAgentInstance> created = new LinkedHashMap<>();
         try {
-            for (Map.Entry<String, LoongAgentProperties.AgentConfig> entry
+            for (Map.Entry<String, ReactAgentProperties.AgentConfig> entry
                     : properties.getAgents().entrySet()) {
                 String agentKey = entry.getKey();
                 created.put(agentKey, factory.create(agentKey, entry.getValue()));
@@ -37,7 +37,7 @@ class DefaultLoongAgentManager implements LoongAgentManager {
             if (!instances.containsKey(configuredDefault)) {
                 closeInstances(instances);
                 throw new IllegalArgumentException(
-                        "loong-agent.default-agent 指向不存在的 agent: " + configuredDefault
+                        "loongmain.agent.default-agent 指向不存在的 agent: " + configuredDefault
                                 + "，可选 agent: " + instances.keySet());
             }
             this.defaultAgentKey = configuredDefault;
@@ -51,14 +51,14 @@ class DefaultLoongAgentManager implements LoongAgentManager {
         String agentKey = defaultAgentKey;
         if (agentKey == null) {
             throw new IllegalStateException(
-                    "没有配置任何 LoongAgent，请检查 loong-agent.agents");
+                    "没有配置任何 ReactAgent，请检查 loongmain.agent.agents");
         }
         return getAgent(agentKey);
     }
 
     @Override
     public ReActAgent getAgent(String agentKey) {
-        LoongAgentInstance instance = instances.get(agentKey);
+        ReactAgentInstance instance = instances.get(agentKey);
         if (instance == null) {
             throw new IllegalArgumentException(
                     "未配置的 agent: " + agentKey + "，可选 agent: " + instances.keySet());
@@ -81,7 +81,7 @@ class DefaultLoongAgentManager implements LoongAgentManager {
         if (sessionId == null || sessionId.isBlank()) {
             throw new IllegalArgumentException("sessionId 不能为空");
         }
-        LoongAgentInstance instance = instances.get(agentKey != null && !agentKey.isBlank()
+        ReactAgentInstance instance = instances.get(agentKey != null && !agentKey.isBlank()
                 ? agentKey
                 : defaultAgentKey);
         if (instance == null) {
@@ -98,8 +98,8 @@ class DefaultLoongAgentManager implements LoongAgentManager {
         }
     }
 
-    private static void closeInstances(Map<String, LoongAgentInstance> instances) {
-        for (LoongAgentInstance instance : instances.values()) {
+    private static void closeInstances(Map<String, ReactAgentInstance> instances) {
+        for (ReactAgentInstance instance : instances.values()) {
             try {
                 instance.sourceToolkit().closeMcpClients();
             } catch (RuntimeException ignored) {

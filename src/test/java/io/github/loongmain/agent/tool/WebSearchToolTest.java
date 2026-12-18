@@ -2,7 +2,7 @@ package io.github.loongmain.agent.tool;
 
 import io.agentscope.core.model.transport.HttpRequest;
 import io.agentscope.core.util.JsonUtils;
-import io.github.loongmain.agent.LoongAgentProperties;
+import io.github.loongmain.agent.ReactAgentProperties;
 import io.github.loongmain.agent.FakeHttpTransport;
 import org.junit.jupiter.api.Test;
 
@@ -57,8 +57,8 @@ class WebSearchToolTest {
 
     @Test
     void searchesWithBochaAndFormatsResults() {
-        LoongAgentProperties.WebSearch properties =
-                new LoongAgentProperties.WebSearch();
+        ReactAgentProperties.WebSearch properties =
+                new ReactAgentProperties.WebSearch();
         properties.setProvider("bocha");
         properties.setApiKey("bocha-key");
         properties.setMaxResults(5);
@@ -93,8 +93,8 @@ class WebSearchToolTest {
 
     @Test
     void searchesWithTavilyAndFormatsResults() {
-        LoongAgentProperties.WebSearch properties =
-                new LoongAgentProperties.WebSearch();
+        ReactAgentProperties.WebSearch properties =
+                new ReactAgentProperties.WebSearch();
         properties.setProvider("tavily");
         properties.setApiKey("tavily-key");
 
@@ -118,15 +118,15 @@ class WebSearchToolTest {
 
     @Test
     void rejectsMissingSearchApiKey() {
-        LoongAgentProperties.WebSearch properties =
-                new LoongAgentProperties.WebSearch();
+        ReactAgentProperties.WebSearch properties =
+                new ReactAgentProperties.WebSearch();
         WebSearchTool tool = new WebSearchTool(
                 properties, new FakeHttpTransport(request -> {
                     throw new AssertionError("should not call HTTP without an API key");
                 }));
 
-        LoongAgentToolException ex = assertThrows(
-                LoongAgentToolException.class, () -> tool.webSearch("养老").block());
+        ReactAgentToolException ex = assertThrows(
+                ReactAgentToolException.class, () -> tool.webSearch("养老").block());
         assertTrue(ex.getMessage().contains("api-key"));
     }
 }

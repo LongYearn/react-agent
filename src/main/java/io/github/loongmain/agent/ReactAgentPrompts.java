@@ -3,7 +3,7 @@ package io.github.loongmain.agent;
 /**
  * Loong Agent 的内置提示词。
  */
-public final class LoongAgentPrompts {
+public final class ReactAgentPrompts {
 
     /**
      * 通用默认系统提示词。每个 agent 可以通过 {@code sys-prompt} 覆盖。
@@ -20,6 +20,6 @@ public final class LoongAgentPrompts {
             6. 保护用户隐私，不要求提供密码、验证码、银行卡号等敏感信息。
             """;
 
-    private LoongAgentPrompts() {
+    private ReactAgentPrompts() {
     }
 }

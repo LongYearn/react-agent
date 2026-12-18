@@ -7,9 +7,9 @@ import io.agentscope.core.tool.Toolkit;
 /**
  * 一个已经创建好的 agent 及其需要管理的资源。
  */
-record LoongAgentInstance(
+record ReactAgentInstance(
         String agentKey,
-        LoongAgentProperties.AgentConfig config,
+        ReactAgentProperties.AgentConfig config,
         ReActAgent agent,
         Toolkit sourceToolkit,
         AgentStateStore stateStore) {

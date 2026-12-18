@@ -8,7 +8,7 @@ package io.github.loongmain.agent;
  * @param sessionId 实际使用的会话标识
  * @param reply 智能体回复
  */
-public record LoongAgentChatResponse(
+public record ReactAgentChatResponse(
         String agentKey,
         String userId,
         String sessionId,

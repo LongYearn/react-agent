@@ -5,7 +5,7 @@ import io.agentscope.core.model.transport.HttpResponse;
 import io.agentscope.core.model.transport.HttpTransport;
 import io.agentscope.core.tool.Tool;
 import io.agentscope.core.tool.ToolParam;
-import io.github.loongmain.agent.LoongAgentProperties;
+import io.github.loongmain.agent.ReactAgentProperties;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
@@ -54,10 +54,10 @@ public class WeatherTool {
             Map.entry(96, "雷暴伴小冰雹"),
             Map.entry(99, "雷暴伴大冰雹"));
 
-    private final LoongAgentProperties.Weather properties;
+    private final ReactAgentProperties.Weather properties;
     private final HttpTransport transport;
 
-    public WeatherTool(LoongAgentProperties.Weather properties,
+    public WeatherTool(ReactAgentProperties.Weather properties,
                        HttpTransport transport) {
         this.properties = properties;
         this.transport = transport;
@@ -84,7 +84,7 @@ public class WeatherTool {
 
     private String doForecast(String city, Integer days) {
         if (!HttpToolSupport.hasText(city)) {
-            throw new LoongAgentToolException("天气查询 city 不能为空");
+            throw new ReactAgentToolException("天气查询 city 不能为空");
         }
         int forecastDays = days != null ? days : properties.getDefaultDays();
         forecastDays = Math.max(1, Math.min(forecastDays, 7));
@@ -117,7 +117,7 @@ public class WeatherTool {
                 return location;
             }
         }
-        throw new LoongAgentToolException("未找到城市: " + city);
+        throw new ReactAgentToolException("未找到城市: " + city);
     }
 
     private Location geocodeOnce(String city) {
@@ -145,7 +145,7 @@ public class WeatherTool {
         Double latitude = HttpToolSupport.number(item.get("latitude"));
         Double longitude = HttpToolSupport.number(item.get("longitude"));
         if (latitude == null || longitude == null) {
-            throw new LoongAgentToolException("城市坐标解析失败: " + city);
+            throw new ReactAgentToolException("城市坐标解析失败: " + city);
         }
         return new Location(
                 HttpToolSupport.text(item.get("name")),

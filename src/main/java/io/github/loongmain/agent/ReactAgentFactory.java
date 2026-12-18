@@ -18,22 +18,22 @@ import java.util.Set;
 /**
  * 根据配置创建单个 ReActAgent。
  */
-final class LoongAgentFactory {
+final class ReactAgentFactory {
 
-    private static final Logger log = LoggerFactory.getLogger(LoongAgentFactory.class);
+    private static final Logger log = LoggerFactory.getLogger(ReactAgentFactory.class);
 
-    private final LoongAgentProperties properties;
+    private final ReactAgentProperties properties;
     private final ChatModelRouter chatModelRouter;
     private final Map<String, Object> toolCatalog;
-    private final List<LoongAgentToolkitCustomizer> customizers;
-    private final LoongAgentStateStoreFactory stateStoreFactory;
+    private final List<ReactAgentToolkitCustomizer> customizers;
+    private final ReactAgentStateStoreFactory stateStoreFactory;
     private final McpServerRegistrar mcpServerRegistrar;
 
-    LoongAgentFactory(LoongAgentProperties properties,
+    ReactAgentFactory(ReactAgentProperties properties,
                       ChatModelRouter chatModelRouter,
                       Map<String, Object> toolCatalog,
-                      List<LoongAgentToolkitCustomizer> customizers,
-                      LoongAgentStateStoreFactory stateStoreFactory) {
+                      List<ReactAgentToolkitCustomizer> customizers,
+                      ReactAgentStateStoreFactory stateStoreFactory) {
         this.properties = Objects.requireNonNull(properties, "properties");
         this.chatModelRouter = Objects.requireNonNull(chatModelRouter, "chatModelRouter");
         this.toolCatalog = Map.copyOf(toolCatalog);
@@ -42,7 +42,7 @@ final class LoongAgentFactory {
         this.mcpServerRegistrar = new McpServerRegistrar(properties.getMcp());
     }
 
-    LoongAgentInstance create(String agentKey, LoongAgentProperties.AgentConfig config) {
+    ReactAgentInstance create(String agentKey, ReactAgentProperties.AgentConfig config) {
         if (agentKey == null || agentKey.isBlank()) {
             throw new IllegalArgumentException("agent key 不能为空");
         }
@@ -58,7 +58,7 @@ final class LoongAgentFactory {
         Toolkit toolkit = new Toolkit();
         try {
             registerBuiltInTools(agentKey, config, toolkit);
-            for (LoongAgentToolkitCustomizer customizer : customizers) {
+            for (ReactAgentToolkitCustomizer customizer : customizers) {
                 customizer.customize(agentKey, toolkit);
             }
             mcpServerRegistrar.register(toolkit, agentKey, config.getMcpServers());
@@ -66,14 +66,14 @@ final class LoongAgentFactory {
             AgentStateStore stateStore = stateStoreFactory.create(agentKey);
             if (stateStore == null) {
                 throw new IllegalStateException(
-                        "LoongAgentStateStoreFactory 为 agent " + agentKey + " 返回了 null");
+                        "ReactAgentStateStoreFactory 为 agent " + agentKey + " 返回了 null");
             }
 
             Model model = resolveModel(agentKey, config);
             String name = hasText(config.getName()) ? config.getName().trim() : agentKey;
             String systemPrompt = hasText(config.getSysPrompt())
                     ? config.getSysPrompt()
-                    : LoongAgentPrompts.DEFAULT_SYSTEM_PROMPT;
+                    : ReactAgentPrompts.DEFAULT_SYSTEM_PROMPT;
             String defaultSessionId = hasText(properties.getDefaultSessionId())
                     ? properties.getDefaultSessionId().trim()
                     : "default";
@@ -91,10 +91,10 @@ final class LoongAgentFactory {
             }
 
             ReActAgent agent = builder.build();
-            log.info("Built LoongAgent '{}': name={}, model={}, tools={}, mcpServers={}",
+            log.info("Built ReactAgent '{}': name={}, model={}, tools={}, mcpServers={}",
                     agentKey, name, model.getModelName(), selectedTools(config),
                     config.getMcpServers());
-            return new LoongAgentInstance(agentKey, config, agent, toolkit, stateStore);
+            return new ReactAgentInstance(agentKey, config, agent, toolkit, stateStore);
         } catch (RuntimeException ex) {
             toolkit.closeMcpClients();
             throw ex;
@@ -102,7 +102,7 @@ final class LoongAgentFactory {
     }
 
     private void registerBuiltInTools(String agentKey,
-                                      LoongAgentProperties.AgentConfig config,
+                                      ReactAgentProperties.AgentConfig config,
                                       Toolkit toolkit) {
         Set<String> requested = config.getTools();
         if (requested == null) {
@@ -121,7 +121,7 @@ final class LoongAgentFactory {
         }
     }
 
-    private Model resolveModel(String agentKey, LoongAgentProperties.AgentConfig config) {
+    private Model resolveModel(String agentKey, ReactAgentProperties.AgentConfig config) {
         String provider = trimToNull(config.getProvider());
         String modelKey = trimToNull(config.getModel());
         if (provider != null && modelKey != null) {
@@ -141,7 +141,7 @@ final class LoongAgentFactory {
         return chatModelRouter.getModel();
     }
 
-    private static Set<String> selectedTools(LoongAgentProperties.AgentConfig config) {
+    private static Set<String> selectedTools(ReactAgentProperties.AgentConfig config) {
         return config.getTools() == null ? null : config.getTools();
     }
 

@@ -9,7 +9,7 @@ import io.agentscope.core.state.AgentStateStore;
  * 数据库，可以提供自己的 Bean，并使用 {@code agentKey} 做命名空间隔离。
  */
 @FunctionalInterface
-public interface LoongAgentStateStoreFactory {
+public interface ReactAgentStateStoreFactory {
 
     AgentStateStore create(String agentKey);
 }

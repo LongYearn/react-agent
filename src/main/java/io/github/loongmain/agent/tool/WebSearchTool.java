@@ -5,7 +5,7 @@ import io.agentscope.core.model.transport.HttpResponse;
 import io.agentscope.core.model.transport.HttpTransport;
 import io.agentscope.core.tool.Tool;
 import io.agentscope.core.tool.ToolParam;
-import io.github.loongmain.agent.LoongAgentProperties;
+import io.github.loongmain.agent.ReactAgentProperties;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
@@ -24,10 +24,10 @@ public class WebSearchTool {
     private static final String BOCHA_DEFAULT_BASE_URL = "https://api.bocha.cn";
     private static final String TAVILY_DEFAULT_BASE_URL = "https://api.tavily.com";
 
-    private final LoongAgentProperties.WebSearch properties;
+    private final ReactAgentProperties.WebSearch properties;
     private final HttpTransport transport;
 
-    public WebSearchTool(LoongAgentProperties.WebSearch properties,
+    public WebSearchTool(ReactAgentProperties.WebSearch properties,
                          HttpTransport transport) {
         this.properties = properties;
         this.transport = transport;
@@ -51,12 +51,12 @@ public class WebSearchTool {
 
     private String doSearch(String query) {
         if (!HttpToolSupport.hasText(query)) {
-            throw new LoongAgentToolException("网页搜索 query 不能为空");
+            throw new ReactAgentToolException("网页搜索 query 不能为空");
         }
         String apiKey = properties.getApiKey();
         if (!HttpToolSupport.hasText(apiKey)) {
-            throw new LoongAgentToolException(
-                    "网页搜索未配置 api-key，请设置 elderly-care-agent.tools.web-search.api-key");
+            throw new ReactAgentToolException(
+                    "网页搜索未配置 api-key，请设置 loongmain.agent.tools.web-search.api-key");
         }
 
         String provider = HttpToolSupport.hasText(properties.getProvider())
@@ -69,7 +69,7 @@ public class WebSearchTool {
         } else if ("tavily".equals(provider)) {
             response = searchTavily(query.trim(), apiKey.trim());
         } else {
-            throw new LoongAgentToolException(
+            throw new ReactAgentToolException(
                     "不支持的网页搜索 provider: " + provider + "，当前支持 bocha、tavily");
         }
 
@@ -109,7 +109,7 @@ public class WebSearchTool {
 
         Double code = HttpToolSupport.number(root.get("code"));
         if (code != null && code != 200d) {
-            throw new LoongAgentToolException(
+            throw new ReactAgentToolException(
                     "Bocha 网页搜索失败: code=" + code + ", msg=" + root.get("msg"));
         }
 

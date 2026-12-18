@@ -1,49 +1,53 @@
-# loong-agent
+# react-agent
 
 基于 **AgentScope Java 2.0.5 ReActAgent** 的多 Agent Starter。
 
 它是一个可发布到 Maven Central 的普通 Starter jar，不包含独立 Web Server。其他 Spring Boot
-web 服务依赖坐标并添加 `loong-agent.*` 配置后，即可通过配置创建多个独立的 ReActAgent。
+web 服务依赖坐标并添加 `loongmain.agent.*` 配置后，即可通过配置创建多个独立的 ReActAgent。
 
 坐标：
 
 ```text
-io.github.loongmain:loong-agent:0.1.0-SNAPSHOT
+io.github.loongmain:react-agent:0.1.0-SNAPSHOT
 ```
 
-项目名、配置前缀和自动配置类都以 `loong` 命名：
+配置根节点：
 
 ```text
-loong-agent
-├── loong-agent.*
-├── LoongAgentProperties
-├── LoongAgentAutoConfiguration
-├── LoongAgentManager
-├── LoongAgentService
+loongmain.agent
+```
+
+主要类：
+
+```text
+ReactAgentProperties
+ReactAgentAutoConfiguration
+ReactAgentManager
+ReactAgentService
 ```
 
 ## 能力
 
-- 配置文件中通过 `loong-agent.agents` 定义任意数量的 ReActAgent；
+- 配置文件中通过 `loongmain.agent.agents` 定义任意数量的 ReActAgent；
 - 每个 agent 可以独立配置名称、描述、模型、系统提示词、最大迭代次数；
 - 每个 agent 默认拥有独立的 `InMemoryAgentStateStore`，会话上下文互不串扰；
-- 工具在顶层统一定义，agent 通过工具类型选择需要的工具；
-- MCP 服务在顶层统一定义，agent 通过服务 key 选择需要的 MCP；
-- `LoongAgentManager` 按 key 获取原始 `ReActAgent`；
-- `LoongAgentService` 提供统一的 userId/sessionId 对话便捷方法；
-- 提供 `LoongAgentStateStoreFactory` 扩展点，后续可替换为 Redis/数据库型状态存储；
-- 提供 `LoongAgentToolkitCustomizer` 扩展点，追加自定义工具。
+- 工具在 `loongmain.agent.tools` 统一定义，agent 通过工具类型选择需要的工具；
+- MCP 服务在 `loongmain.agent.mcp.servers` 统一定义，agent 通过服务 key 选择需要的 MCP；
+- `ReactAgentManager` 按 key 获取原始 `ReActAgent`；
+- `ReactAgentService` 提供统一的 userId/sessionId 对话便捷方法；
+- 提供 `ReactAgentStateStoreFactory` 扩展点，后续可替换为 Redis/数据库型状态存储；
+- 提供 `ReactAgentToolkitCustomizer` 扩展点，追加自定义工具。
 
 ## Maven 依赖
 
-`loong-agent` 已由 `model-router-starter` BOM 管理版本。web 项目如果已经使用该 BOM：
+`react-agent` 已由 `agent-starter-parent` BOM 管理版本。web 项目如果已经使用该 BOM：
 
 ```xml
 <dependencyManagement>
     <dependencies>
         <dependency>
             <groupId>io.github.loongmain</groupId>
-            <artifactId>model-router-starter</artifactId>
+            <artifactId>agent-starter-parent</artifactId>
             <version>0.1.0-SNAPSHOT</version>
             <type>pom</type>
             <scope>import</scope>
@@ -53,7 +57,7 @@ loong-agent
 
 <dependency>
     <groupId>io.github.loongmain</groupId>
-    <artifactId>loong-agent</artifactId>
+    <artifactId>react-agent</artifactId>
 </dependency>
 ```
 
@@ -62,64 +66,67 @@ loong-agent
 ```xml
 <dependency>
     <groupId>io.github.loongmain</groupId>
-    <artifactId>loong-agent</artifactId>
+    <artifactId>react-agent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
 </dependency>
 ```
 
 ## 最小配置：多个 Agent
 
+所有配置统一从 `loongmain` 开始。`model-router` 和 `agent` 是 `loongmain` 下的两个节点：
+
 ```yaml
-model-router:
-  chat:
-    default-provider: deepseek
-    providers:
-      deepseek:
-        protocol: deepseek
-        api-key: ${DEEPSEEK_API_KEY:}
-        base-url: https://api.deepseek.com
-        endpoint-path: /chat/completions
-        default-model: chat
-        models:
-          chat:
-            model-name: deepseek-chat
+loongmain:
+  model-router:
+    chat:
+      default-provider: deepseek
+      providers:
+        deepseek:
+          protocol: deepseek
+          api-key: ${DEEPSEEK_API_KEY:}
+          base-url: https://api.deepseek.com
+          endpoint-path: /chat/completions
+          default-model: chat
+          models:
+            chat:
+              model-name: deepseek-chat
 
-loong-agent:
-  default-agent: elderly-care
-  request-timeout: 2m
+  agent:
+    default-agent: elderly-care
+    request-timeout: 2m
 
-  tools:
-    web-search:
-      provider: bocha
-      api-key: ${BOCHA_API_KEY:}
-    weather:
-      default-days: 3
-    amap:
-      api-key: ${AMAP_API_KEY:}
+    tools:
+      web-search:
+        provider: bocha
+        api-key: ${BOCHA_API_KEY:}
+      weather:
+        default-days: 3
+      amap:
+        api-key: ${AMAP_API_KEY:}
 
-  agents:
-    elderly-care:
-      name: elderly_care_assistant
-      provider: deepseek
-      model: chat
-      max-iters: 10
-      tools:
-        - web-search
-        - weather
-        - amap
-      sys-prompt: |
-        你是一个养老生活助手，帮助老人和家属解决养老政策、社区养老、健康科普、
-        生活照护、天气和位置查询等问题。健康问题只提供一般性建议，紧急情况提醒拨打 120。
+    agents:
+      elderly-care:
+        name: elderly_care_assistant
+        provider: deepseek
+        model: chat
+        max-iters: 10
+        tools:
+          - web-search
+          - weather
+          - amap
+        sys-prompt: |
+          你是一个养老生活助手，帮助老人和家属解决养老政策、社区养老、健康科普、
+          生活照护、天气和位置查询等问题。健康问题只提供一般性建议，紧急情况提醒拨打 120。
 
-    weather-guide:
-      name: weather_guide
-      provider: deepseek
-      model: chat
-      max-iters: 5
-      tools:
-        - weather
-      sys-prompt: |
-        你是一个天气与出行提示助手，回答简洁，并提醒老人注意防寒、防暑、防滑。
+      weather-guide:
+        name: weather_guide
+        provider: deepseek
+        model: chat
+        max-iters: 5
+        tools:
+          - weather
+        sys-prompt: |
+          你是一个天气与出行提示助手，回答简洁，并提醒老人注意防寒、防暑、防滑。
 ```
 
 这样会创建两个 ReActAgent：`elderly-care` 和 `weather-guide`。
@@ -128,7 +135,7 @@ loong-agent:
 
 ### Agent 字段
 
-`loong-agent.agents.<agentKey>`：
+`loongmain.agent.agents.<agentKey>`：
 
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -145,23 +152,23 @@ loong-agent:
 
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
-| `loong-agent.enabled` | `true` | 是否启用自动配置 |
-| `loong-agent.default-agent` | 第一个 agent | 默认 agent key |
-| `loong-agent.default-user-id` | `anonymous` | 请求未提供 userId 时使用 |
-| `loong-agent.default-session-id` | `default` | ReActAgent 的默认 session id |
-| `loong-agent.request-timeout` | `2m` | 单次对话超时 |
+| `loongmain.agent.enabled` | `true` | 是否启用自动配置 |
+| `loongmain.agent.default-agent` | 第一个 agent | 默认 agent key |
+| `loongmain.agent.default-user-id` | `anonymous` | 请求未提供 userId 时使用 |
+| `loongmain.agent.default-session-id` | `default` | ReActAgent 的默认 session id |
+| `loongmain.agent.request-timeout` | `2m` | 单次对话超时 |
 
-## 使用 `LoongAgentManager`
+## 使用 `ReactAgentManager`
 
-web 项目注入 `LoongAgentManager` 后可以按 key 获取任意 agent：
+web 项目注入 `ReactAgentManager` 后可以按 key 获取任意 agent：
 
 ```java
 @Service
 public class MyAgentFacade {
 
-    private final LoongAgentManager agentManager;
+    private final ReactAgentManager agentManager;
 
-    public MyAgentFacade(LoongAgentManager agentManager) {
+    public MyAgentFacade(ReactAgentManager agentManager) {
         this.agentManager = agentManager;
     }
 
@@ -184,7 +191,7 @@ Msg reply = agent.call(
         .block();
 ```
 
-`LoongAgentManager` 还提供：
+`ReactAgentManager` 还提供：
 
 ```java
 manager.getAgent();                  // 默认 agent
@@ -194,23 +201,23 @@ manager.defaultAgentKey();          // 默认 agent key
 manager.clearContext("elderly-care", "user-1", "session-1");
 ```
 
-## 使用 `LoongAgentService`
+## 使用 `ReactAgentService`
 
-如果只关心多轮对话，可以直接使用 `LoongAgentService`：
+如果只关心多轮对话，可以直接使用 `ReactAgentService`：
 
 ```java
 @RestController
 @RequestMapping("/api/agents")
 public class AgentController {
 
-    private final LoongAgentService agentService;
+    private final ReactAgentService agentService;
 
-    public AgentController(LoongAgentService agentService) {
+    public AgentController(ReactAgentService agentService) {
         this.agentService = agentService;
     }
 
     @PostMapping("/chat")
-    public LoongAgentChatResponse chat(@RequestBody LoongAgentChatRequest request) {
+    public ReactAgentChatResponse chat(@RequestBody ReactAgentChatRequest request) {
         return agentService.chat(request);
     }
 
@@ -250,7 +257,7 @@ public class AgentController {
 
 ## 会话内存
 
-AgentScope 2.0.5 使用 `AgentStateStore` 按 `(userId, sessionId)` 保存对话上下文。`loong-agent`
+AgentScope 2.0.5 使用 `AgentStateStore` 按 `(userId, sessionId)` 保存对话上下文。`react-agent`
 为每个配置的 agent 单独创建一个 store，因此：
 
 - 同一个 agent 的不同用户/会话互相隔离；
@@ -258,31 +265,32 @@ AgentScope 2.0.5 使用 `AgentStateStore` 按 `(userId, sessionId)` 保存对话
 - 默认使用 `InMemoryAgentStateStore`，JVM 重启后丢失；
 - 多实例部署时，需要替换为共享型存储。
 
-如果需要替换本地内存，可以提供 `LoongAgentStateStoreFactory` Bean，并用 `agentKey` 做命名空间：
+如果需要替换本地内存，可以提供 `ReactAgentStateStoreFactory` Bean，并用 `agentKey` 做命名空间：
 
 ```java
 @Bean
-LoongAgentStateStoreFactory stateStoreFactory() {
+ReactAgentStateStoreFactory stateStoreFactory() {
     return agentKey -> new RedisAgentStateStore(agentKey);
 }
 ```
 
 ## 工具
 
-工具统一配置在 `loong-agent.tools`，agent 通过 `tools` 选择：
+工具统一配置在 `loongmain.agent.tools`，agent 通过 `tools` 选择：
 
 ```yaml
-loong-agent:
-  tools:
-    web-search:
-      provider: bocha             # bocha | tavily
-      api-key: ${BOCHA_API_KEY:}
-      max-results: 5
-      timeout: 20s
-    weather:
-      default-days: 3
-    amap:
-      api-key: ${AMAP_API_KEY:}
+loongmain:
+  agent:
+    tools:
+      web-search:
+        provider: bocha             # bocha | tavily
+        api-key: ${BOCHA_API_KEY:}
+        max-results: 5
+        timeout: 20s
+      weather:
+        default-days: 3
+      amap:
+        api-key: ${AMAP_API_KEY:}
 ```
 
 可用工具类型：
@@ -300,50 +308,50 @@ loong-agent:
 
 ## MCP
 
-MCP 服务统一配置在 `loong-agent.mcp.servers`，agent 通过 `mcp-servers` 选择：
+MCP 服务统一配置在 `loongmain.agent.mcp.servers`，agent 通过 `mcp-servers` 选择：
 
 ```yaml
-loong-agent:
-  mcp:
-    enabled: true
-    fail-fast: true
-    servers:
-      local-http:
-        transport: streamable-http
-        url: http://127.0.0.1:9000/mcp
-        headers:
-          Authorization: Bearer ${LOCAL_MCP_TOKEN:}
-        timeout: 60s
-        initialization-timeout: 30s
-        protocol-versions:
-          - "2024-11-05"
-      filesystem:
-        transport: stdio
-        command: npx
-        args:
-          - "-y"
-          - "@modelcontextprotocol/server-filesystem"
-          - "/data"
+loongmain:
+  agent:
+    mcp:
+      enabled: true
+      fail-fast: true
+      servers:
+        local-http:
+          transport: streamable-http
+          url: http://127.0.0.1:9000/mcp
+          headers:
+            Authorization: Bearer ${LOCAL_MCP_TOKEN:}
+          timeout: 60s
+          initialization-timeout: 30s
+          protocol-versions:
+            - "2024-11-05"
+        filesystem:
+          transport: stdio
+          command: npx
+          args:
+            - "-y"
+            - "@modelcontextprotocol/server-filesystem"
+            - "/data"
 
-  agents:
-    elderly-care:
-      mcp-servers:
-        - local-http
-    weather-guide:
-      mcp-servers: []
+    agents:
+      elderly-care:
+        mcp-servers:
+          - local-http
+      weather-guide:
+        mcp-servers: []
 ```
 
 支持 `stdio`、`sse`、`streamable-http`。每个 agent 独立创建并使用各自的 MCP 客户端；
-应用关闭时由 `LoongAgentManager` 释放对应的 Toolkit 和 MCP 客户端。`mcp-servers` 省略时使用全部启用的 MCP 服务，空集合
-表示不使用 MCP。
+应用关闭时由 `ReactAgentManager` 释放对应的 Toolkit 和 MCP 客户端。`mcp-servers` 省略时使用全部启用的 MCP 服务，空集合表示不使用 MCP。
 
 ## 自定义工具
 
-提供 `LoongAgentToolkitCustomizer` Bean，可以按 agentKey 追加自定义工具：
+提供 `ReactAgentToolkitCustomizer` Bean，可以按 agentKey 追加自定义工具：
 
 ```java
 @Bean
-LoongAgentToolkitCustomizer customTools() {
+ReactAgentToolkitCustomizer customTools() {
     return (agentKey, toolkit) -> {
         if ("elderly-care".equals(agentKey)) {
             toolkit.registerTool(new ElderlyCarePolicyTool());
@@ -356,14 +364,14 @@ LoongAgentToolkitCustomizer customTools() {
 
 ## 发布到 Maven Central
 
-本项目以 `model-router-starter` 为 parent，并继承其 GPG 签名和
+本项目以 `agent-starter-parent` 为 parent，并继承其 GPG 签名和
 `central-publishing-maven-plugin` 配置，带有完整的 `url`、`licenses`、`developers`、`scm`
 元数据以及 sources/javadoc 构件。
 
 发布顺序：
 
 ```bash
-mvn -f ../model-router-starter/pom.xml clean deploy
+mvn -f ../agent-starter-parent/pom.xml clean deploy
 mvn -f pom.xml clean deploy
 ```
 
@@ -372,8 +380,8 @@ mvn -f pom.xml clean deploy
 ```xml
 <dependency>
     <groupId>io.github.loongmain</groupId>
-    <artifactId>loong-agent</artifactId>
-    <version>${loong-agent.version}</version>
+    <artifactId>react-agent</artifactId>
+    <version>${react-agent.version}</version>
 </dependency>
 ```
 
@@ -383,7 +391,7 @@ mvn -f pom.xml clean deploy
 ## 本地构建
 
 ```bash
-mvn -f ../model-router-starter/pom.xml clean install -Dgpg.skip=true
+mvn -f ../agent-starter-parent/pom.xml clean install -Dgpg.skip=true
 mvn -f pom.xml clean verify -Dgpg.skip=true
 ```
 

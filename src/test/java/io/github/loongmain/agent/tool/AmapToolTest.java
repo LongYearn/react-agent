@@ -2,7 +2,7 @@ package io.github.loongmain.agent.tool;
 
 import io.agentscope.core.model.transport.HttpRequest;
 import io.agentscope.core.util.JsonUtils;
-import io.github.loongmain.agent.LoongAgentProperties;
+import io.github.loongmain.agent.ReactAgentProperties;
 import io.github.loongmain.agent.FakeHttpTransport;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +78,7 @@ class AmapToolTest {
 
     @Test
     void geocodesAddressesAndQueriesNearbyPlaces() {
-        LoongAgentProperties.Amap properties = new LoongAgentProperties.Amap();
+        ReactAgentProperties.Amap properties = new ReactAgentProperties.Amap();
         properties.setApiKey("amap-key");
         FakeHttpTransport transport = new FakeHttpTransport(request -> {
             String url = request.getUrl();
@@ -135,15 +135,15 @@ class AmapToolTest {
 
     @Test
     void rejectsInvalidCoordinates() {
-        LoongAgentProperties.Amap properties = new LoongAgentProperties.Amap();
+        ReactAgentProperties.Amap properties = new ReactAgentProperties.Amap();
         properties.setApiKey("amap-key");
         AmapTool tool = new AmapTool(
                 properties, new FakeHttpTransport(request -> {
                     throw new AssertionError("should not call HTTP with invalid coordinates");
                 }));
 
-        LoongAgentToolException ex = assertThrows(
-                LoongAgentToolException.class,
+        ReactAgentToolException ex = assertThrows(
+                ReactAgentToolException.class,
                 () -> tool.amapReverseGeocode(181.0, 39.0).block());
         assertTrue(ex.getMessage().contains("经度"));
     }

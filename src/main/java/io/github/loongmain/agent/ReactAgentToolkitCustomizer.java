@@ -8,7 +8,7 @@ import io.agentscope.core.tool.Toolkit;
  * <p>实现该接口并声明为 Spring Bean，自动配置会在构建每个 ReActAgent 前调用。
  */
 @FunctionalInterface
-public interface LoongAgentToolkitCustomizer {
+public interface ReactAgentToolkitCustomizer {
 
     void customize(String agentKey, Toolkit toolkit);
 }

@@ -8,7 +8,7 @@ package io.github.loongmain.agent;
  * @param sessionId 会话标识；为空时生成新的会话标识
  * @param message 用户消息
  */
-public record LoongAgentChatRequest(
+public record ReactAgentChatRequest(
         String agentKey,
         String userId,
         String sessionId,

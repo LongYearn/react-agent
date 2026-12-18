@@ -5,7 +5,7 @@ import io.agentscope.core.model.transport.HttpResponse;
 import io.agentscope.core.model.transport.HttpTransport;
 import io.agentscope.core.tool.Tool;
 import io.agentscope.core.tool.ToolParam;
-import io.github.loongmain.agent.LoongAgentProperties;
+import io.github.loongmain.agent.ReactAgentProperties;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
@@ -22,10 +22,10 @@ public class AmapTool {
 
     private static final String DEFAULT_BASE_URL = "https://restapi.amap.com";
 
-    private final LoongAgentProperties.Amap properties;
+    private final ReactAgentProperties.Amap properties;
     private final HttpTransport transport;
 
-    public AmapTool(LoongAgentProperties.Amap properties,
+    public AmapTool(ReactAgentProperties.Amap properties,
                     HttpTransport transport) {
         this.properties = properties;
         this.transport = transport;
@@ -96,7 +96,7 @@ public class AmapTool {
 
     private String doGeocode(String address, String city) {
         if (!HttpToolSupport.hasText(address)) {
-            throw new LoongAgentToolException("高德地址解析 address 不能为空");
+            throw new ReactAgentToolException("高德地址解析 address 不能为空");
         }
         String key = apiKey();
         StringBuilder url = new StringBuilder(
@@ -163,7 +163,7 @@ public class AmapTool {
                                   Double latitude,
                                   Integer radius) {
         if (!HttpToolSupport.hasText(keywords)) {
-            throw new LoongAgentToolException("高德附近搜索 keywords 不能为空");
+            throw new ReactAgentToolException("高德附近搜索 keywords 不能为空");
         }
         validateCoordinate(longitude, latitude, "附近地点搜索");
         int radiusMeters = radius != null ? radius : 3000;
@@ -211,7 +211,7 @@ public class AmapTool {
         Map<String, Object> root = HttpToolSupport.parseMap(response.getBody(), operation);
         String status = HttpToolSupport.text(root.get("status"));
         if (!"1".equals(status)) {
-            throw new LoongAgentToolException(
+            throw new ReactAgentToolException(
                     operation + " 失败: info=" + root.get("info")
                             + ", infocode=" + root.get("infocode"));
         }
@@ -220,8 +220,8 @@ public class AmapTool {
 
     private String apiKey() {
         if (!HttpToolSupport.hasText(properties.getApiKey())) {
-            throw new LoongAgentToolException(
-                    "高德地图工具未配置 api-key，请设置 elderly-care-agent.tools.amap.api-key");
+            throw new ReactAgentToolException(
+                    "高德地图工具未配置 api-key，请设置 loongmain.agent.tools.amap.api-key");
         }
         return properties.getApiKey().trim();
     }
@@ -243,14 +243,14 @@ public class AmapTool {
                                            Double latitude,
                                            String operation) {
         if (longitude == null || latitude == null) {
-            throw new LoongAgentToolException(operation + " 的经纬度不能为空");
+            throw new ReactAgentToolException(operation + " 的经纬度不能为空");
         }
         if (longitude < -180 || longitude > 180) {
-            throw new LoongAgentToolException(
+            throw new ReactAgentToolException(
                     operation + " 经度必须在 -180 到 180 之间，实际值: " + longitude);
         }
         if (latitude < -90 || latitude > 90) {
-            throw new LoongAgentToolException(
+            throw new ReactAgentToolException(
                     operation + " 纬度必须在 -90 到 90 之间，实际值: " + latitude);
         }
     }

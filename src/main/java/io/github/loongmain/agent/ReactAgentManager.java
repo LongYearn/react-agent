@@ -9,7 +9,7 @@ import java.util.Set;
  *
  * <p>每个 agent 有独立的 {@code AgentStateStore} 和 Toolkit，互不共享对话状态。
  */
-public interface LoongAgentManager extends AutoCloseable {
+public interface ReactAgentManager extends AutoCloseable {
 
     /**
      * 获取默认 agent。

@@ -26,23 +26,23 @@ import java.util.Map;
 /**
  * Loong Agent 自动配置。
  *
- * <p>读取 {@code loong-agent.agents} 中的每个 agent 配置，分别创建独立的 ReActAgent、
- * Toolkit 和 AgentStateStore，并通过 {@link LoongAgentManager} 按 agent key 获取。
+ * <p>读取 {@code loongmain.agent.agents} 中的每个 agent 配置，分别创建独立的 ReActAgent、
+ * Toolkit 和 AgentStateStore，并通过 {@link ReactAgentManager} 按 agent key 获取。
  */
 @AutoConfiguration(after = ChatModelRouterAutoConfiguration.class)
 @ConditionalOnClass({ReActAgent.class, ChatModelRouter.class})
 @ConditionalOnBean(ChatModelRouter.class)
-@ConditionalOnProperty(prefix = "loong-agent", name = "enabled",
+@ConditionalOnProperty(prefix = "loongmain.agent", name = "enabled",
         havingValue = "true", matchIfMissing = true)
-@EnableConfigurationProperties(LoongAgentProperties.class)
-public class LoongAgentAutoConfiguration {
+@EnableConfigurationProperties(ReactAgentProperties.class)
+public class ReactAgentAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    @ConditionalOnProperty(prefix = "loong-agent.tools.web-search",
+    @ConditionalOnProperty(prefix = "loongmain.agent.tools.web-search",
             name = "enabled", havingValue = "true", matchIfMissing = true)
-    public WebSearchTool loongAgentWebSearchTool(
-            LoongAgentProperties properties,
+    public WebSearchTool reactAgentWebSearchTool(
+            ReactAgentProperties properties,
             ObjectProvider<HttpTransport> transportProvider) {
         return new WebSearchTool(
                 properties.getTools().getWebSearch(), transport(transportProvider));
@@ -50,10 +50,10 @@ public class LoongAgentAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    @ConditionalOnProperty(prefix = "loong-agent.tools.weather",
+    @ConditionalOnProperty(prefix = "loongmain.agent.tools.weather",
             name = "enabled", havingValue = "true", matchIfMissing = true)
-    public WeatherTool loongAgentWeatherTool(
-            LoongAgentProperties properties,
+    public WeatherTool reactAgentWeatherTool(
+            ReactAgentProperties properties,
             ObjectProvider<HttpTransport> transportProvider) {
         return new WeatherTool(
                 properties.getTools().getWeather(), transport(transportProvider));
@@ -61,10 +61,10 @@ public class LoongAgentAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    @ConditionalOnProperty(prefix = "loong-agent.tools.amap",
+    @ConditionalOnProperty(prefix = "loongmain.agent.tools.amap",
             name = "enabled", havingValue = "true", matchIfMissing = true)
-    public AmapTool loongAgentAmapTool(
-            LoongAgentProperties properties,
+    public AmapTool reactAgentAmapTool(
+            ReactAgentProperties properties,
             ObjectProvider<HttpTransport> transportProvider) {
         return new AmapTool(
                 properties.getTools().getAmap(), transport(transportProvider));
@@ -75,7 +75,7 @@ public class LoongAgentAutoConfiguration {
      */
     @Bean
     @ConditionalOnMissingBean
-    public LoongAgentStateStoreFactory loongAgentStateStoreFactory() {
+    public ReactAgentStateStoreFactory reactAgentStateStoreFactory() {
         return agentKey -> new InMemoryAgentStateStore();
     }
 
@@ -84,18 +84,18 @@ public class LoongAgentAutoConfiguration {
      */
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean
-    public LoongAgentManager loongAgentManager(
-            LoongAgentProperties properties,
+    public ReactAgentManager reactAgentManager(
+            ReactAgentProperties properties,
             ChatModelRouter chatModelRouter,
             ObjectProvider<WebSearchTool> webSearchToolProvider,
             ObjectProvider<WeatherTool> weatherToolProvider,
             ObjectProvider<AmapTool> amapToolProvider,
-            ObjectProvider<LoongAgentToolkitCustomizer> customizerProvider,
-            LoongAgentStateStoreFactory stateStoreFactory) {
+            ObjectProvider<ReactAgentToolkitCustomizer> customizerProvider,
+            ReactAgentStateStoreFactory stateStoreFactory) {
         Duration timeout = properties.getRequestTimeout();
         if (timeout == null || timeout.isZero() || timeout.isNegative()) {
             throw new IllegalArgumentException(
-                    "loong-agent.request-timeout 必须大于 0，实际值: " + timeout);
+                    "loongmain.agent.request-timeout 必须大于 0，实际值: " + timeout);
         }
 
         Map<String, Object> toolCatalog = new LinkedHashMap<>();
@@ -106,23 +106,23 @@ public class LoongAgentAutoConfiguration {
         amapToolProvider.ifAvailable(
                 tool -> toolCatalog.put("amap", tool));
 
-        List<LoongAgentToolkitCustomizer> customizers =
+        List<ReactAgentToolkitCustomizer> customizers =
                 customizerProvider.orderedStream().toList();
-        LoongAgentFactory factory = new LoongAgentFactory(
+        ReactAgentFactory factory = new ReactAgentFactory(
                 properties,
                 chatModelRouter,
                 toolCatalog,
                 customizers,
                 stateStoreFactory);
-        return new DefaultLoongAgentManager(properties, factory);
+        return new DefaultReactAgentManager(properties, factory);
     }
 
     @Bean
     @ConditionalOnMissingBean
-    public LoongAgentService loongAgentService(
-            LoongAgentManager loongAgentManager,
-            LoongAgentProperties properties) {
-        return new DefaultLoongAgentService(loongAgentManager, properties);
+    public ReactAgentService reactAgentService(
+            ReactAgentManager reactAgentManager,
+            ReactAgentProperties properties) {
+        return new DefaultReactAgentService(reactAgentManager, properties);
     }
 
     private static HttpTransport transport(ObjectProvider<HttpTransport> transportProvider) {

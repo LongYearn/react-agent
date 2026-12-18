@@ -3,7 +3,7 @@ package io.github.loongmain.agent.mcp;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.core.tool.mcp.McpClientBuilder;
 import io.agentscope.core.tool.mcp.McpClientWrapper;
-import io.github.loongmain.agent.LoongAgentProperties;
+import io.github.loongmain.agent.ReactAgentProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,9 +19,9 @@ public class McpServerRegistrar {
 
     private static final Logger log = LoggerFactory.getLogger(McpServerRegistrar.class);
 
-    private final LoongAgentProperties.Mcp properties;
+    private final ReactAgentProperties.Mcp properties;
 
-    public McpServerRegistrar(LoongAgentProperties.Mcp properties) {
+    public McpServerRegistrar(ReactAgentProperties.Mcp properties) {
         this.properties = properties;
     }
 
@@ -38,7 +38,7 @@ public class McpServerRegistrar {
             return;
         }
 
-        Map<String, LoongAgentProperties.McpServer> servers = properties.getServers();
+        Map<String, ReactAgentProperties.McpServer> servers = properties.getServers();
         if (selectedServers == null) {
             servers.forEach((serverKey, server) -> {
                 if (server != null && server.isEnabled()) {
@@ -49,7 +49,7 @@ public class McpServerRegistrar {
         }
 
         for (String serverKey : selectedServers) {
-            LoongAgentProperties.McpServer server = servers.get(serverKey);
+            ReactAgentProperties.McpServer server = servers.get(serverKey);
             if (server == null) {
                 throw new IllegalArgumentException(
                         "agent " + agentKey + " 引用了不存在的 MCP 服务: " + serverKey
@@ -66,7 +66,7 @@ public class McpServerRegistrar {
     private void registerServer(Toolkit toolkit,
                                 String agentKey,
                                 String serverKey,
-                                LoongAgentProperties.McpServer server) {
+                                ReactAgentProperties.McpServer server) {
         String clientName = agentKey + ":" + serverKey;
         McpClientWrapper client = null;
         try {
@@ -84,18 +84,18 @@ public class McpServerRegistrar {
             switch (transport) {
                 case "stdio" -> builder.stdioTransport(
                         requireText(server.getCommand(),
-                                "loong-agent.mcp.servers." + serverKey + ".command"),
+                                "loongmain.agent.mcp.servers." + serverKey + ".command"),
                         server.getArgs(),
                         server.getEnv());
                 case "sse" -> {
                     requireText(server.getUrl(),
-                            "loong-agent.mcp.servers." + serverKey + ".url");
+                            "loongmain.agent.mcp.servers." + serverKey + ".url");
                     builder.sseTransport(server.getUrl());
                     applyHttpOptions(builder, server);
                 }
                 case "streamable-http" -> {
                     requireText(server.getUrl(),
-                            "loong-agent.mcp.servers." + serverKey + ".url");
+                            "loongmain.agent.mcp.servers." + serverKey + ".url");
                     builder.streamableHttpTransport(server.getUrl());
                     applyHttpOptions(builder, server);
                 }
@@ -129,7 +129,7 @@ public class McpServerRegistrar {
     }
 
     private static void applyHttpOptions(McpClientBuilder builder,
-                                         LoongAgentProperties.McpServer server) {
+                                         ReactAgentProperties.McpServer server) {
         if (!server.getHeaders().isEmpty()) {
             builder.headers(server.getHeaders());
         }
@@ -138,7 +138,7 @@ public class McpServerRegistrar {
         }
     }
 
-    private static String resolveTransport(LoongAgentProperties.McpServer server,
+    private static String resolveTransport(ReactAgentProperties.McpServer server,
                                            String serverKey) {
         String transport = server.getTransport();
         if (transport == null || transport.isBlank()) {

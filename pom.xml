@@ -6,18 +6,18 @@
 
     <parent>
         <groupId>io.github.loongmain</groupId>
-        <artifactId>model-router-starter</artifactId>
+        <artifactId>agent-starter-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
-        <relativePath>../model-router-starter/pom.xml</relativePath>
+        <relativePath>../agent-starter-parent/pom.xml</relativePath>
     </parent>
 
-    <artifactId>loong-agent</artifactId>
+    <artifactId>react-agent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <name>loong-agent</name>
+    <name>react-agent</name>
     <description>Configuration-driven multi-agent starter for AgentScope Java ReActAgent</description>
-    <url>https://github.com/loongmain/loong-agent</url>
+    <url>https://github.com/loongmain/react-agent</url>
 
     <licenses>
         <license>
@@ -36,9 +36,9 @@
     </developers>
 
     <scm>
-        <connection>scm:git:https://github.com/loongmain/loong-agent.git</connection>
-        <developerConnection>scm:git:ssh://git@github.com/loongmain/loong-agent.git</developerConnection>
-        <url>https://github.com/loongmain/loong-agent</url>
+        <connection>scm:git:https://github.com/loongmain/react-agent.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/loongmain/react-agent.git</developerConnection>
+        <url>https://github.com/loongmain/react-agent</url>
     </scm>
 
     <dependencies>

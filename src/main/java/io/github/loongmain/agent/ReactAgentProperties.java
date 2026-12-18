@@ -15,8 +15,8 @@ import java.util.Set;
  * <p>一个配置文件可以定义多个 ReActAgent。工具和 MCP 服务在顶层统一定义，每个 agent 通过名称
  * 选择自己需要的工具和 MCP 服务。
  */
-@ConfigurationProperties(prefix = "loong-agent", ignoreUnknownFields = false)
-public class LoongAgentProperties {
+@ConfigurationProperties(prefix = "loongmain.agent", ignoreUnknownFields = false)
+public class ReactAgentProperties {
 
     /**
      * 是否启用自动配置，默认 true。

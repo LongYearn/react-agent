@@ -2,7 +2,7 @@ package io.github.loongmain.agent.tool;
 
 import io.agentscope.core.model.transport.HttpRequest;
 import io.agentscope.core.util.JsonUtils;
-import io.github.loongmain.agent.LoongAgentProperties;
+import io.github.loongmain.agent.ReactAgentProperties;
 import io.github.loongmain.agent.FakeHttpTransport;
 import org.junit.jupiter.api.Test;
 
@@ -55,8 +55,8 @@ class WeatherToolTest {
 
     @Test
     void queriesGeocodingAndForecast() {
-        LoongAgentProperties.Weather properties =
-                new LoongAgentProperties.Weather();
+        ReactAgentProperties.Weather properties =
+                new ReactAgentProperties.Weather();
         FakeHttpTransport transport = new FakeHttpTransport(request -> {
             if (request.getUrl().startsWith(
                     "https://geocoding-api.open-meteo.com/v1/search")) {
@@ -101,8 +101,8 @@ class WeatherToolTest {
 
     @Test
     void retriesCityNameWithoutAdministrativeSuffixWhenGeocodingHasNoResults() {
-        LoongAgentProperties.Weather properties =
-                new LoongAgentProperties.Weather();
+        ReactAgentProperties.Weather properties =
+                new ReactAgentProperties.Weather();
         FakeHttpTransport transport = new FakeHttpTransport(request -> {
             String url = request.getUrl();
             if (url.startsWith("https://geocoding-api.open-meteo.com/v1/search")) {
