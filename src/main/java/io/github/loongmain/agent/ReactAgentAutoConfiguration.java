@@ -3,7 +3,6 @@ package io.github.loongmain.agent;
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.model.transport.HttpTransport;
 import io.agentscope.core.model.transport.HttpTransportFactory;
-import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.github.loongmain.agent.tool.AmapTool;
 import io.github.loongmain.agent.tool.WebSearchTool;
 import io.github.loongmain.agent.tool.WeatherTool;
@@ -17,6 +16,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Loong Agent 自动配置。
+ * React Agent 自动配置。
  *
  * <p>读取 {@code loongmain.agent.agents} 中的每个 agent 配置，分别创建独立的 ReActAgent、
  * Toolkit 和 AgentStateStore，并通过 {@link ReactAgentManager} 按 agent key 获取。
@@ -35,6 +35,7 @@ import java.util.Map;
 @ConditionalOnProperty(prefix = "loongmain.agent", name = "enabled",
         havingValue = "true", matchIfMissing = true)
 @EnableConfigurationProperties(ReactAgentProperties.class)
+@Import(ReactAgentMemoryAutoConfiguration.class)
 public class ReactAgentAutoConfiguration {
 
     @Bean
@@ -71,15 +72,6 @@ public class ReactAgentAutoConfiguration {
     }
 
     /**
-     * 默认每个 agent 使用独立的本地内存会话存储。
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    public ReactAgentStateStoreFactory reactAgentStateStoreFactory() {
-        return agentKey -> new InMemoryAgentStateStore();
-    }
-
-    /**
      * 按配置创建全部 ReActAgent。
      */
     @Bean(destroyMethod = "close")
@@ -91,7 +83,7 @@ public class ReactAgentAutoConfiguration {
             ObjectProvider<WeatherTool> weatherToolProvider,
             ObjectProvider<AmapTool> amapToolProvider,
             ObjectProvider<ReactAgentToolkitCustomizer> customizerProvider,
-            ReactAgentStateStoreFactory stateStoreFactory) {
+            ObjectProvider<ReactAgentStateStoreFactory> stateStoreFactoryProvider) {
         Duration timeout = properties.getRequestTimeout();
         if (timeout == null || timeout.isZero() || timeout.isNegative()) {
             throw new IllegalArgumentException(
@@ -108,6 +100,14 @@ public class ReactAgentAutoConfiguration {
 
         List<ReactAgentToolkitCustomizer> customizers =
                 customizerProvider.orderedStream().toList();
+        ReactAgentStateStoreFactory stateStoreFactory = stateStoreFactoryProvider.getIfAvailable();
+        if (stateStoreFactory == null) {
+            throw new IllegalStateException(
+                    "没有可用的 ReactAgentStateStoreFactory，请检查 "
+                            + "loongmain.agent.memory.type="
+                            + properties.getMemory().getType()
+                            + "，并确认已引入对应 AgentScope 存储扩展依赖");
+        }
         ReactAgentFactory factory = new ReactAgentFactory(
                 properties,
                 chatModelRouter,

@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Loong Agent 配置。
+ * React Agent 配置。
  *
  * <p>一个配置文件可以定义多个 ReActAgent。工具和 MCP 服务在顶层统一定义，每个 agent 通过名称
  * 选择自己需要的工具和 MCP 服务。
@@ -52,6 +52,11 @@ public class ReactAgentProperties {
      * 全局 MCP 服务配置。
      */
     private Mcp mcp = new Mcp();
+
+    /**
+     * 会话状态存储配置，默认使用本地内存。
+     */
+    private Memory memory = new Memory();
 
     /**
      * 按 agent key 定义的 ReActAgent 列表。
@@ -112,6 +117,14 @@ public class ReactAgentProperties {
 
     public void setMcp(Mcp mcp) {
         this.mcp = mcp == null ? new Mcp() : mcp;
+    }
+
+    public Memory getMemory() {
+        return memory;
+    }
+
+    public void setMemory(Memory memory) {
+        this.memory = memory == null ? new Memory() : memory;
     }
 
     public Map<String, AgentConfig> getAgents() {
@@ -591,6 +604,195 @@ public class ReactAgentProperties {
 
         public void setPropagateMeta(boolean propagateMeta) {
             this.propagateMeta = propagateMeta;
+        }
+    }
+
+    /**
+     * 会话状态存储配置。
+     *
+     * <p>type 支持：
+     * <ul>
+     *   <li>{@code in-memory}：默认，本地内存，进程重启后丢失；</li>
+     *   <li>{@code json-file}：本地 JSON 文件；</li>
+     *   <li>{@code redis}：Redis；</li>
+     *   <li>{@code mysql}：MySQL；</li>
+     *   <li>{@code postgresql}：PostgreSQL；</li>
+     *   <li>{@code mongodb}：MongoDB；</li>
+     *   <li>{@code bean}：使用 Spring 容器中的 AgentStateStore Bean。</li>
+     * </ul>
+     *
+     * <p>会话状态最终由 AgentScope 的 {@code AgentStateStore} 保存，不是 Mem0 这类
+     * 语义长期记忆。远程类型需要依赖方额外引入对应的 AgentScope 存储扩展。
+     */
+    public static class Memory {
+
+        /**
+         * 存储类型，默认 in-memory。
+         */
+        private String type = "in-memory";
+
+        /**
+         * json-file 的本地根目录；为空时使用 AgentScope 默认目录 ~/.agentscope/state。
+         */
+        private String path;
+
+        /**
+         * redis 连接地址，例如 redis://password@host:6379/0。
+         */
+        private String url;
+
+        /**
+         * redis key 前缀，默认 agentscope:session:。
+         */
+        private String keyPrefix = "agentscope:session:";
+
+        /**
+         * mysql/postgresql 使用的 Spring DataSource Bean 名称；为空时使用唯一的 DataSource Bean。
+         */
+        private String dataSourceBean;
+
+        /**
+         * mysql 数据库名，或 mongodb 数据库名；为空时使用对应存储的默认值。
+         */
+        private String database;
+
+        /**
+         * postgresql schema 名；为空时使用 agentscope。
+         */
+        private String schema;
+
+        /**
+         * mysql/postgresql 表名；为空时使用 agentscope_sessions。
+         */
+        private String table;
+
+        /**
+         * mysql/postgresql 是否自动创建数据库/schema 和表。
+         */
+        private boolean createIfNotExist;
+
+        /**
+         * mongodb 连接串。
+         */
+        private String connectionString;
+
+        /**
+         * mongodb 集合名；为空时使用 agentscope_sessions。
+         */
+        private String collection;
+
+        /**
+         * mongodb 会话 TTL 天数；为空表示不过期。
+         */
+        private Integer ttlDays;
+
+        /**
+         * bean 类型的 AgentStateStore Bean 名称；为空时要求容器中恰好有一个 AgentStateStore Bean。
+         */
+        private String beanName;
+
+        public String getType() {
+            return type;
+        }
+
+        public void setType(String type) {
+            this.type = type;
+        }
+
+        public String getPath() {
+            return path;
+        }
+
+        public void setPath(String path) {
+            this.path = path;
+        }
+
+        public String getUrl() {
+            return url;
+        }
+
+        public void setUrl(String url) {
+            this.url = url;
+        }
+
+        public String getKeyPrefix() {
+            return keyPrefix;
+        }
+
+        public void setKeyPrefix(String keyPrefix) {
+            this.keyPrefix = keyPrefix;
+        }
+
+        public String getDataSourceBean() {
+            return dataSourceBean;
+        }
+
+        public void setDataSourceBean(String dataSourceBean) {
+            this.dataSourceBean = dataSourceBean;
+        }
+
+        public String getDatabase() {
+            return database;
+        }
+
+        public void setDatabase(String database) {
+            this.database = database;
+        }
+
+        public String getSchema() {
+            return schema;
+        }
+
+        public void setSchema(String schema) {
+            this.schema = schema;
+        }
+
+        public String getTable() {
+            return table;
+        }
+
+        public void setTable(String table) {
+            this.table = table;
+        }
+
+        public boolean isCreateIfNotExist() {
+            return createIfNotExist;
+        }
+
+        public void setCreateIfNotExist(boolean createIfNotExist) {
+            this.createIfNotExist = createIfNotExist;
+        }
+
+        public String getConnectionString() {
+            return connectionString;
+        }
+
+        public void setConnectionString(String connectionString) {
+            this.connectionString = connectionString;
+        }
+
+        public String getCollection() {
+            return collection;
+        }
+
+        public void setCollection(String collection) {
+            this.collection = collection;
+        }
+
+        public Integer getTtlDays() {
+            return ttlDays;
+        }
+
+        public void setTtlDays(Integer ttlDays) {
+            this.ttlDays = ttlDays;
+        }
+
+        public String getBeanName() {
+            return beanName;
+        }
+
+        public void setBeanName(String beanName) {
+            this.beanName = beanName;
         }
     }
 }

@@ -4,16 +4,24 @@ import io.agentscope.core.ReActAgent;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.model.ToolSchema;
+import io.agentscope.core.state.InMemoryAgentStateStore;
+import io.agentscope.core.state.State;
 import io.github.loongmain.modelrouter.chat.ChatModelRouter;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -157,6 +165,63 @@ class ReactAgentAutoConfigurationTest {
                 .run(context -> assertNotNull(context.getStartupFailure()));
     }
 
+    @Test
+    void persistsSessionsInLocalJsonFilesAcrossContexts(@TempDir Path tempDir) {
+        String memoryPath = tempDir.toAbsolutePath().toString();
+        AtomicReference<String> sessionId = new AtomicReference<>();
+
+        contextRunner
+                .withPropertyValues(
+                        "loongmain.agent.memory.type=json-file",
+                        "loongmain.agent.memory.path=" + memoryPath)
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    ReactAgentService service = context.getBean(ReactAgentService.class);
+                    ReactAgentChatResponse response = service.chat(new ReactAgentChatRequest(
+                            "agent-a", "user-1", null, "JSON 第一句话"));
+                    sessionId.set(response.sessionId());
+                    try (Stream<Path> files = Files.walk(tempDir)) {
+                        assertTrue(files.anyMatch(Files::isRegularFile));
+                    }
+                });
+
+        assertNotNull(sessionId.get());
+        contextRunner
+                .withPropertyValues(
+                        "loongmain.agent.memory.type=json-file",
+                        "loongmain.agent.memory.path=" + memoryPath)
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    StubModels models = context.getBean(StubModels.class);
+                    ReactAgentService service = context.getBean(ReactAgentService.class);
+                    service.chat(new ReactAgentChatRequest(
+                            "agent-a", "user-1", sessionId.get(), "JSON 第二句话"));
+
+                    String secondContextText =
+                            texts(models.modelA.messageCalls().get(0));
+                    assertTrue(secondContextText.contains("JSON 第一句话"));
+                    assertTrue(secondContextText.contains("JSON 第二句话"));
+                });
+    }
+
+    @Test
+    void usesCustomAgentStateStoreBean() {
+        contextRunner
+                .withPropertyValues(
+                        "loongmain.agent.memory.type=bean",
+                        "loongmain.agent.memory.bean-name=customStateStore")
+                .withUserConfiguration(CustomStateStoreConfiguration.class)
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    ReactAgentService service = context.getBean(ReactAgentService.class);
+                    service.chat(new ReactAgentChatRequest(
+                            "agent-a", "user-1", "custom-session", "使用自定义存储"));
+                    CountingAgentStateStore store =
+                            context.getBean("customStateStore", CountingAgentStateStore.class);
+                    assertTrue(store.writeCount() > 0);
+                });
+    }
+
     private static String texts(List<Msg> messages) {
         return messages.stream()
                 .filter(message -> message.getRole() != MsgRole.TOOL)
@@ -180,6 +245,46 @@ class ReactAgentAutoConfigurationTest {
             return new StubChatModelRouter(
                     Map.of("stub-a", models.modelA(), "stub-b", models.modelB()),
                     models.modelA());
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class CustomStateStoreConfiguration {
+
+        @Bean
+        CountingAgentStateStore customStateStore() {
+            return new CountingAgentStateStore();
+        }
+    }
+
+    static class CountingAgentStateStore extends InMemoryAgentStateStore {
+
+        private final AtomicInteger writes = new AtomicInteger();
+
+        @Override
+        public void save(String userId, String sessionId, String key, State value) {
+            writes.incrementAndGet();
+            super.save(userId, sessionId, key, value);
+        }
+
+        @Override
+        public void save(String userId,
+                         String sessionId,
+                         String key,
+                         List<? extends State> values) {
+            writes.incrementAndGet();
+            super.save(userId, sessionId, key, values);
+        }
+
+        @Override
+        public long saveIfVersion(
+                String userId, String sessionId, String key, State value, long expectedVersion) {
+            writes.incrementAndGet();
+            return super.saveIfVersion(userId, sessionId, key, value, expectedVersion);
+        }
+
+        int writeCount() {
+            return writes.get();
         }
     }
 

@@ -30,12 +30,13 @@ ReactAgentService
 
 - 配置文件中通过 `loongmain.agent.agents` 定义任意数量的 ReActAgent；
 - 每个 agent 可以独立配置名称、描述、模型、系统提示词、最大迭代次数；
-- 每个 agent 默认拥有独立的 `InMemoryAgentStateStore`，会话上下文互不串扰；
+- 默认使用 `InMemoryAgentStateStore`，通过 agent 命名空间隔离会话上下文；
+- 可通过 `loongmain.agent.memory` 切换本地文件、Redis、MySQL、PostgreSQL、MongoDB 或自定义 Bean 存储；
 - 工具在 `loongmain.agent.tools` 统一定义，agent 通过工具类型选择需要的工具；
 - MCP 服务在 `loongmain.agent.mcp.servers` 统一定义，agent 通过服务 key 选择需要的 MCP；
 - `ReactAgentManager` 按 key 获取原始 `ReActAgent`；
 - `ReactAgentService` 提供统一的 userId/sessionId 对话便捷方法；
-- 提供 `ReactAgentStateStoreFactory` 扩展点，后续可替换为 Redis/数据库型状态存储；
+- 提供 `ReactAgentStateStoreFactory` 扩展点，可完全自定义会话存储工厂；
 - 提供 `ReactAgentToolkitCustomizer` 扩展点，追加自定义工具。
 
 ## Maven 依赖
@@ -157,6 +158,7 @@ loongmain:
 | `loongmain.agent.default-user-id` | `anonymous` | 请求未提供 userId 时使用 |
 | `loongmain.agent.default-session-id` | `default` | ReActAgent 的默认 session id |
 | `loongmain.agent.request-timeout` | `2m` | 单次对话超时 |
+| `loongmain.agent.memory` | `type: in-memory` | 会话状态存储，支持本地/远程 AgentStateStore，详见“会话内存” |
 
 ## 使用 `ReactAgentManager`
 
@@ -258,21 +260,166 @@ public class AgentController {
 ## 会话内存
 
 AgentScope 2.0.5 使用 `AgentStateStore` 按 `(userId, sessionId)` 保存对话上下文。`react-agent`
-为每个配置的 agent 单独创建一个 store，因此：
+默认使用本地内存，并支持通过 `loongmain.agent.memory` 切换到本地文件或远程服务：
+
+```yaml
+loongmain:
+  agent:
+    memory:
+      type: in-memory
+```
+
+多个 agent 共享同一个后端 store，但每个 agent 的访问会通过
+`NamespacedAgentStateStore` 加上 agent 命名空间，因此：
 
 - 同一个 agent 的不同用户/会话互相隔离；
 - 不同 agent 即使使用相同 userId/sessionId，也不会串上下文；
-- 默认使用 `InMemoryAgentStateStore`，JVM 重启后丢失；
-- 多实例部署时，需要替换为共享型存储。
+- 默认 `in-memory` 在 JVM 重启后丢失；
+- 多实例部署时应使用 Redis/MySQL/PostgreSQL/MongoDB 等共享存储。
 
-如果需要替换本地内存，可以提供 `ReactAgentStateStoreFactory` Bean，并用 `agentKey` 做命名空间：
+### 支持的 memory 类型
 
-```java
-@Bean
-ReactAgentStateStoreFactory stateStoreFactory() {
-    return agentKey -> new RedisAgentStateStore(agentKey);
-}
+| type | 本地/远程 | 说明 |
+| --- | --- | --- |
+| `in-memory` | 本地 | 默认，使用 `InMemoryAgentStateStore` |
+| `json-file` | 本地 | 使用 `JsonFileAgentStateStore`，通过 `path` 指定根目录 |
+| `redis` | 远程 | 使用 `RedisAgentStateStore`，需要 Redis 连接地址 |
+| `mysql` | 远程 | 使用 `MysqlAgentStateStore`，使用 Spring DataSource |
+| `postgresql` | 远程 | 使用 `PostgresAgentStateStore`，使用 Spring DataSource |
+| `mongodb` | 远程 | 使用 `MongoAgentStateStore` |
+| `bean` | 自定义 | 使用容器中的任意 `AgentStateStore` Bean |
+
+`loongmain.agent.memory` 字段：
+
+| 字段 | 适用类型 | 说明 |
+| --- | --- | --- |
+| `type` | 全部 | `in-memory`、`json-file`、`redis`、`mysql`、`postgresql`、`mongodb`、`bean` |
+| `path` | `json-file` | 本地根目录，默认 `~/.agentscope/state` |
+| `url` | `redis` | Redis 连接地址 |
+| `key-prefix` | `redis` | Redis key 前缀，默认 `agentscope:session:` |
+| `data-source-bean` | `mysql`、`postgresql` | DataSource Bean 名称；省略时要求容器中只有一个 DataSource |
+| `database` | `mysql`、`mongodb` | MySQL 数据库名 / MongoDB 数据库名 |
+| `schema` | `postgresql` | PostgreSQL schema，默认 `agentscope` |
+| `table` | `mysql`、`postgresql` | 表名，默认 `agentscope_sessions` |
+| `create-if-not-exist` | `mysql`、`postgresql` | 是否自动建库/schema 和表，默认 `false` |
+| `connection-string` | `mongodb` | MongoDB 连接串 |
+| `collection` | `mongodb` | 集合名，默认 `agentscope_sessions` |
+| `ttl-days` | `mongodb` | 会话 TTL 天数 |
+| `bean-name` | `bean` | 自定义 `AgentStateStore` Bean 名称；省略时要求容器中只有一个 |
+
+示例：
+
+```yaml
+loongmain:
+  agent:
+    memory:
+      # 本地文件
+      type: json-file
+      path: /var/lib/react-agent/sessions
 ```
+
+```yaml
+loongmain:
+  agent:
+    memory:
+      # Redis
+      type: redis
+      url: redis://:password@localhost:6379/0
+      key-prefix: "paragon:agent:session:"
+```
+
+```yaml
+loongmain:
+  agent:
+    memory:
+      # MySQL，使用 Spring 容器中的 DataSource
+      type: mysql
+      data-source-bean: dataSource     # 可省略，只有一个 DataSource 时自动选择
+      database: paragon
+      table: react_agent_sessions
+      create-if-not-exist: false       # true 会尝试自动建库和建表
+```
+
+```yaml
+loongmain:
+  agent:
+    memory:
+      # PostgreSQL
+      type: postgresql
+      data-source-bean: dataSource
+      schema: public
+      table: react_agent_sessions
+      create-if-not-exist: false
+```
+
+```yaml
+loongmain:
+  agent:
+    memory:
+      # MongoDB
+      type: mongodb
+      connection-string: mongodb://localhost:27017
+      database: agentscope
+      collection: agentscope_sessions
+      ttl-days: 30
+```
+
+```yaml
+loongmain:
+  agent:
+    memory:
+      # 使用自定义 AgentStateStore Bean
+      type: bean
+      bean-name: myAgentStateStore
+```
+
+远程类型需要在依赖方额外引入对应的 AgentScope 扩展；版本由 `agent-starter-parent` 管理：
+
+```xml
+<!-- Redis -->
+<dependency>
+    <groupId>io.agentscope</groupId>
+    <artifactId>agentscope-extensions-redis</artifactId>
+</dependency>
+
+<!-- MySQL -->
+<dependency>
+    <groupId>io.agentscope</groupId>
+    <artifactId>agentscope-extensions-mysql</artifactId>
+</dependency>
+
+<!-- PostgreSQL -->
+<dependency>
+    <groupId>io.agentscope</groupId>
+    <artifactId>agentscope-extensions-postgresql</artifactId>
+</dependency>
+
+<!-- MongoDB -->
+<dependency>
+    <groupId>io.agentscope</groupId>
+    <artifactId>agentscope-extensions-mongodb</artifactId>
+</dependency>
+```
+
+MySQL/PostgreSQL 类型使用应用中已有的 `DataSource` Bean；Redis 类型通过 `url` 创建 Lettuce
+连接；MongoDB 类型通过 `connection-string` 创建客户端。没有选择对应类型时，不会创建这些
+客户端。
+
+`create-if-not-exist` 对 MySQL 会尝试创建数据库和表，对 PostgreSQL 会尝试创建 schema 和表。
+生产环境如果没有建库权限，建议提前创建表并把该选项保持为 `false`。
+
+如果需要完全控制存储创建逻辑，可以声明自己的 `ReactAgentStateStoreFactory` Bean；此时
+`loongmain.agent.memory` 的默认工厂不会生效。
+
+### 关于 Mem0
+
+AgentScope 2.0.5 的 Mem0 扩展提供的是 `Mem0LongTermMemory`，实现的是
+`LongTermMemory`（跨会话语义长期记忆），不是 `AgentStateStore`。它不能直接替换
+`InMemoryAgentStateStore` 来保存完整会话记录；并且 AgentScope 2.0.0 起
+`LongTermMemory` 已标记为 deprecated。
+
+因此会话记录使用上述 `memory`（`AgentStateStore`）配置。如果后续确实需要 Mem0 作为
+长期语义记忆，应作为单独的 `long-term-memory` 能力设计，而不是和会话状态存储混在一起。
 
 ## 工具
 
@@ -400,6 +547,9 @@ mvn -f pom.xml clean verify -Dgpg.skip=true
 - 多 agent 创建；
 - 每个 agent 独立会话上下文；
 - 每个 agent 独立工具选择；
+- agent 命名空间隔离；
+- JSON 文件会话持久化及跨上下文恢复；
+- 自定义 `AgentStateStore` Bean；
 - 默认 agent；
 - 清空指定 agent 会话；
 - MCP 配置绑定；

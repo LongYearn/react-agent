@@ -1,7 +1,7 @@
 package io.github.loongmain.agent;
 
 /**
- * Loong Agent 的内置提示词。
+ * React Agent 的内置提示词。
  */
 public final class ReactAgentPrompts {
 

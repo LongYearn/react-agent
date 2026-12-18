@@ -1,7 +1,7 @@
 package io.github.loongmain.agent.tool;
 
 /**
- * Loong Agent 工具调用异常。
+ * React Agent 工具调用异常。
  */
 public class ReactAgentToolException extends RuntimeException {
 
