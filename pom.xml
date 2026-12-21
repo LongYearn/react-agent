@@ -86,12 +86,12 @@
             <artifactId>agentscope-extensions-mongodb</artifactId>
             <optional>true</optional>
         </dependency>
-        <!-- 仅测试使用：验证注册表可直接接入真实 HarnessAgent.Builder，生产环境由依赖方按需引入 -->
+        <!-- 可选依赖：依赖方引入 agentscope-harness 后会自动启用 HarnessAgent 自动配置 -->
         <dependency>
             <groupId>io.agentscope</groupId>
             <artifactId>agentscope-harness</artifactId>
             <version>2.0.5</version>
-            <scope>test</scope>
+            <optional>true</optional>
         </dependency>
 
         <dependency>

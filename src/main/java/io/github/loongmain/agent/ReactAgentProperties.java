@@ -63,6 +63,11 @@ public class ReactAgentProperties {
      */
     private Map<String, AgentConfig> agents = new LinkedHashMap<>();
 
+    /**
+     * HarnessAgent 自动配置。
+     */
+    private Harness harness = new Harness();
+
     public boolean isEnabled() {
         return enabled;
     }
@@ -133,6 +138,14 @@ public class ReactAgentProperties {
 
     public void setAgents(Map<String, AgentConfig> agents) {
         this.agents = agents == null ? new LinkedHashMap<>() : agents;
+    }
+
+    public Harness getHarness() {
+        return harness;
+    }
+
+    public void setHarness(Harness harness) {
+        this.harness = harness == null ? new Harness() : harness;
     }
 
     /**
@@ -793,6 +806,160 @@ public class ReactAgentProperties {
 
         public void setBeanName(String beanName) {
             this.beanName = beanName;
+        }
+    }
+
+    /**
+     * HarnessAgent 自动配置。
+     *
+     * <p>仅在 classpath 上存在 {@code agentscope-harness} 且已启用自动配置时生效。创建的
+     * HarnessAgent 默认会把 {@code loongmain.agent.agents} 中的每个 ReActAgent 通过
+     * {@code DynamicSubagentRegistry} 注册为自己的子 Agent（见 {@link #autoBindSubagents}）。
+     */
+    public static class Harness {
+
+        /**
+         * 是否启用 HarnessAgent 自动配置，默认 true。
+         */
+        private boolean enabled = true;
+
+        /**
+         * HarnessAgent 名称；为空时回退到 agentId，再回退到 {@code harness-agent}。
+         */
+        private String name;
+
+        /**
+         * HarnessAgent 的 agent id；为空时使用 name。
+         */
+        private String agentId;
+
+        /**
+         * 描述；为空时使用 name。
+         */
+        private String description;
+
+        /**
+         * chat-model-router 中的厂商 key；为空时使用当前激活厂商。
+         */
+        private String provider;
+
+        /**
+         * chat-model-router 中的模型别名；为空时使用厂商默认模型。
+         */
+        private String model;
+
+        /**
+         * 系统提示词；为空时使用 HarnessAgent 内置默认提示词。
+         */
+        private String sysPrompt;
+
+        /**
+         * 最大迭代次数，默认 10。
+         */
+        private int maxIters = 10;
+
+        /**
+         * HarnessAgent 工作区目录；为空时使用 HarnessAgent 默认工作区。
+         */
+        private String workspace;
+
+        /**
+         * HarnessAgent 的默认 session id；为空时使用 {@code loongmain.agent.default-session-id}。
+         */
+        private String defaultSessionId;
+
+        /**
+         * 是否自动把 {@code DynamicSubagentRegistry} 中的全部子 Agent 绑定到构建的
+         * HarnessAgent，默认 true。
+         */
+        private boolean autoBindSubagents = true;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+
+        public String getAgentId() {
+            return agentId;
+        }
+
+        public void setAgentId(String agentId) {
+            this.agentId = agentId;
+        }
+
+        public String getDescription() {
+            return description;
+        }
+
+        public void setDescription(String description) {
+            this.description = description;
+        }
+
+        public String getProvider() {
+            return provider;
+        }
+
+        public void setProvider(String provider) {
+            this.provider = provider;
+        }
+
+        public String getModel() {
+            return model;
+        }
+
+        public void setModel(String model) {
+            this.model = model;
+        }
+
+        public String getSysPrompt() {
+            return sysPrompt;
+        }
+
+        public void setSysPrompt(String sysPrompt) {
+            this.sysPrompt = sysPrompt;
+        }
+
+        public int getMaxIters() {
+            return maxIters;
+        }
+
+        public void setMaxIters(int maxIters) {
+            this.maxIters = maxIters;
+        }
+
+        public String getWorkspace() {
+            return workspace;
+        }
+
+        public void setWorkspace(String workspace) {
+            this.workspace = workspace;
+        }
+
+        public String getDefaultSessionId() {
+            return defaultSessionId;
+        }
+
+        public void setDefaultSessionId(String defaultSessionId) {
+            this.defaultSessionId = defaultSessionId;
+        }
+
+        public boolean isAutoBindSubagents() {
+            return autoBindSubagents;
+        }
+
+        public void setAutoBindSubagents(boolean autoBindSubagents) {
+            this.autoBindSubagents = autoBindSubagents;
         }
     }
 }

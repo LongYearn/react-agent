@@ -27,6 +27,7 @@ ReactAgentService
 DynamicSubagentRegistry
 SubagentBinder
 SubagentProvider
+HarnessAgentAutoConfiguration / HarnessAgentManager / HarnessAgentCustomizer
 ```
 
 ## 能力
@@ -39,6 +40,7 @@ SubagentProvider
 - MCP 服务在 `loongmain.agent.mcp.servers` 统一定义，agent 通过服务 key 选择需要的 MCP；
 - `ReactAgentManager` 按 key 获取原始 `ReActAgent`；
 - 自动把 yml 中配置的每个 agent 注册进 `DynamicSubagentRegistry`，依赖方 build `HarnessAgent` 时可一行挂载为子 Agent；
+- 依赖方引入 `agentscope-harness` 后，可通过 `loongmain.agent.harness` 自动创建 `HarnessAgent` 并把注册表中的 ReActAgent 注册为其子 Agent；
 - `ReactAgentService` 提供统一的 userId/sessionId 对话便捷方法；
 - 提供 `ReactAgentStateStoreFactory` 扩展点，可完全自定义会话存储工厂；
 - 提供 `ReactAgentToolkitCustomizer` 扩展点，追加自定义工具。
@@ -254,8 +256,82 @@ dynamicSubagentRegistry.bindTo(builder::subagentFactory);
 HarnessAgent harnessAgent = builder.build();
 ```
 
-`agentscope-harness` 仍是依赖方自己的依赖，`react-agent` 只依赖 `agentscope-core`，
-通过 `SubagentBinder` 方法引用接入，不把 harness 类型带入核心库。
+`agentscope-harness` 是 `react-agent` 的可选依赖，依赖方需要在自己的项目中显式引入
+`agentscope-harness`；核心库通过 `SubagentBinder` 方法引用接入，不强制依赖 harness。
+
+### HarnessAgent 自动配置（推荐）
+
+引入 `agentscope-harness` 后，自动配置会额外提供 `HarnessAgentManager` 和 `HarnessAgent` Bean，
+读取 `loongmain.agent.harness` 配置并在创建时自动调用 `DynamicSubagentRegistry.bindTo(...)`
+把 yml 中的 ReActAgent 全部注册为子 Agent，依赖方无需自己写 build 代码：
+
+```yaml
+loongmain:
+  agent:
+    harness:
+      enabled: true
+      name: p-harness
+      description: 主 Agent，负责调度子 Agent
+      provider: deepseek
+      model: chat
+      workspace: ./workspace
+      max-iters: 10
+      default-session-id: default
+      auto-bind-subagents: true   # true 时自动注册 DynamicSubagentRegistry 中的全部子 Agent
+```
+
+直接注入即可使用：
+
+```java
+@Service
+public class MyHarnessService {
+    private final HarnessAgent harnessAgent;
+
+    public MyHarnessService(HarnessAgent harnessAgent) {
+        this.harnessAgent = harnessAgent;
+    }
+}
+```
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `loongmain.agent.harness.enabled` | `true` | 是否启用自动配置 |
+| `loongmain.agent.harness.name` | `agent-id` 或 `harness-agent` | 名称 |
+| `loongmain.agent.harness.agent-id` | `name` | 主 Agent 身份标识，状态存储命名空间按 `harness:<agent-id>` 隔离 |
+| `loongmain.agent.harness.description` | `name` | 描述 |
+| `loongmain.agent.harness.provider` | 当前激活厂商 | 模型厂商 |
+| `loongmain.agent.harness.model` | 厂商默认模型 | 模型 key |
+| `loongmain.agent.harness.sys-prompt` | 无 | 系统提示词 |
+| `loongmain.agent.harness.max-iters` | `10` | 最大迭代次数 |
+| `loongmain.agent.harness.workspace` | harness 默认工作目录 | 工作目录 |
+| `loongmain.agent.harness.default-session-id` | 顶层 `default-session-id`，否则 `default` | 默认 session id |
+| `loongmain.agent.harness.auto-bind-subagents` | `true` | 创建时是否自动把 `DynamicSubagentRegistry` 中的全部子 Agent 注册到该 HarnessAgent |
+
+自动配置在以下情况会退避（不创建上面的 Bean，依赖方可继续手工 build）：
+classpath 上没有 `agentscope-harness`、`loongmain.agent.enabled=false` 或
+`loongmain.agent.harness.enabled=false`、或者容器里已经定义了 `HarnessAgent` / `HarnessAgentManager` Bean。
+
+需要在自动绑定之外追加自定义子 Agent 或调整 Builder 时，可注册 `HarnessAgentCustomizer` Bean，
+它在自动绑定之后按 Spring `@Order` 顺序执行：
+
+```java
+@Bean
+HarnessAgentCustomizer extraSubagents(Agent myAuditorAgent) {
+    return (agentId, builder) ->
+            builder.subagentFactory("auditor", "代码审计专家", name -> myAuditorAgent);
+}
+```
+
+如不想使用自动配置，也可以手工 build（此时用 `DynamicSubagentRegistry.bindTo` 方法引用接入）：
+
+```java
+HarnessAgent.Builder builder = HarnessAgent.builder()
+        .name("p-harness")
+        .model(chatModelRouter.getModel("siliconflow"))
+        .workspace(Path.of("./workspace"));
+dynamicSubagentRegistry.bindTo(builder::subagentFactory);
+HarnessAgent harnessAgent = builder.build();
+```
 
 ### 运行时动态变更
 
