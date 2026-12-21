@@ -1,11 +1,15 @@
 package io.github.loongmain.agent;
 
 import io.agentscope.core.ReActAgent;
+import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.model.ToolSchema;
 import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.agentscope.core.state.State;
+import io.agentscope.harness.agent.HarnessAgent;
+import io.agentscope.harness.agent.middleware.SubagentEntry;
+import io.github.loongmain.agent.subagent.DynamicSubagentRegistry;
 import io.github.loongmain.modelrouter.chat.ChatModelRouter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -219,6 +224,45 @@ class ReactAgentAutoConfigurationTest {
                     CountingAgentStateStore store =
                             context.getBean("customStateStore", CountingAgentStateStore.class);
                     assertTrue(store.writeCount() > 0);
+                });
+    }
+
+    @Test
+    void autoRegistersYmlAgentsIntoDynamicSubagentRegistryForHarnessBuilder(@TempDir Path workspace) {
+        contextRunner
+                .withPropertyValues("loongmain.agent.agents.agent-a.description=负责处理 A 类任务")
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    ReactAgentManager manager = context.getBean(ReactAgentManager.class);
+                    DynamicSubagentRegistry registry = context.getBean(DynamicSubagentRegistry.class);
+
+                    assertEquals(2, registry.size());
+                    assertTrue(registry.contains("agent-a"));
+                    assertTrue(registry.contains("agent-b"));
+                    assertSame(manager.getAgent("agent-a"), registry.resolve("agent-a"));
+                    assertSame(manager.getAgent("agent-b"), registry.resolve("agent-b"));
+
+                    // 依赖方 build HarnessAgent 时只需一行方法引用完成动态注册
+                    HarnessAgent.Builder builder = HarnessAgent.builder();
+                    registry.bindTo(builder::subagentFactory);
+                    List<SubagentEntry> entries = builder.buildSubagentEntries(workspace);
+
+                    SubagentEntry agentA = entries.stream()
+                            .filter(entry -> "agent-a".equals(entry.name()))
+                            .findFirst()
+                            .orElseThrow();
+                    SubagentEntry agentB = entries.stream()
+                            .filter(entry -> "agent-b".equals(entry.name()))
+                            .findFirst()
+                            .orElseThrow();
+
+                    // description 优先取 yml 配置；未配置时回退到 agent name
+                    assertEquals("负责处理 A 类任务", agentA.description());
+                    assertSame(manager.getAgent("agent-a"),
+                            agentA.factory().create(RuntimeContext.empty()));
+                    assertEquals("Agent B", agentB.description());
+                    assertSame(manager.getAgent("agent-b"),
+                            agentB.factory().create(RuntimeContext.empty()));
                 });
     }
 

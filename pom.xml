@@ -64,6 +64,7 @@
         <dependency>
             <groupId>io.agentscope</groupId>
             <artifactId>agentscope-core</artifactId>
+            <optional>true</optional>
         </dependency>
         <dependency>
             <groupId>io.agentscope</groupId>
@@ -84,6 +85,13 @@
             <groupId>io.agentscope</groupId>
             <artifactId>agentscope-extensions-mongodb</artifactId>
             <optional>true</optional>
+        </dependency>
+        <!-- 仅测试使用：验证注册表可直接接入真实 HarnessAgent.Builder，生产环境由依赖方按需引入 -->
+        <dependency>
+            <groupId>io.agentscope</groupId>
+            <artifactId>agentscope-harness</artifactId>
+            <version>2.0.5</version>
+            <scope>test</scope>
         </dependency>
 
         <dependency>

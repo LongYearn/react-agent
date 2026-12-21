@@ -24,6 +24,9 @@ ReactAgentProperties
 ReactAgentAutoConfiguration
 ReactAgentManager
 ReactAgentService
+DynamicSubagentRegistry
+SubagentBinder
+SubagentProvider
 ```
 
 ## 能力
@@ -35,6 +38,7 @@ ReactAgentService
 - 工具在 `loongmain.agent.tools` 统一定义，agent 通过工具类型选择需要的工具；
 - MCP 服务在 `loongmain.agent.mcp.servers` 统一定义，agent 通过服务 key 选择需要的 MCP；
 - `ReactAgentManager` 按 key 获取原始 `ReActAgent`；
+- 自动把 yml 中配置的每个 agent 注册进 `DynamicSubagentRegistry`，依赖方 build `HarnessAgent` 时可一行挂载为子 Agent；
 - `ReactAgentService` 提供统一的 userId/sessionId 对话便捷方法；
 - 提供 `ReactAgentStateStoreFactory` 扩展点，可完全自定义会话存储工厂；
 - 提供 `ReactAgentToolkitCustomizer` 扩展点，追加自定义工具。
@@ -202,6 +206,74 @@ manager.agentKeys();                // 所有 agent key
 manager.defaultAgentKey();          // 默认 agent key
 manager.clearContext("elderly-care", "user-1", "session-1");
 ```
+
+## 动态注册为 HarnessAgent 的子 Agent
+
+自动配置会额外提供一个 `DynamicSubagentRegistry` Bean，并在创建时把
+`loongmain.agent.agents` 中的每个 agent 注册进去：
+
+- 注册名称（harness 的 `agent_id`）就是 `loongmain.agent.agents` 下的配置 key；
+- 描述按 `description` → `name` → 配置 key 的顺序回退，建议在 yml 中显式写 `description`，
+  便于主 Agent 选择合适的子 Agent；
+- 每次 spawn 解析到的都是 `ReactAgentManager` 管理的同一个 `ReActAgent` 实例，
+  模型、系统提示词、工具、MCP 和会话存储全部沿用 yml 配置，无需手工重新构造。
+
+```yaml
+loongmain:
+  agent:
+    agents:
+      weather-guide:
+        name: weather_guide
+        description: 天气与出行提示专家
+        provider: siliconflow
+        model: Qwen2-5-7B-Instruct
+        max-iters: 5
+        tools:
+          - weather
+        sys-prompt: |
+          你是一个天气与出行提示助手
+```
+
+依赖方在自己的项目里 build `HarnessAgent` 时注入 `DynamicSubagentRegistry`，
+用一行方法引用把 yml 中配置的 ReActAgent 全部注册为主 Agent 可调用的子 Agent：
+
+```java
+@Resource
+private ChatModelRouter chatModelRouter;
+@Resource
+private DynamicSubagentRegistry dynamicSubagentRegistry;
+
+HarnessAgent.Builder builder = HarnessAgent.builder()
+        .name("p-harness")
+        .model(chatModelRouter.getModel("siliconflow"))
+        .workspace(Path.of("./workspace"));
+
+// 动态注册：无需逐个手写 subagentFactory 名称、描述与实例
+dynamicSubagentRegistry.bindTo(builder::subagentFactory);
+
+HarnessAgent harnessAgent = builder.build();
+```
+
+`agentscope-harness` 仍是依赖方自己的依赖，`react-agent` 只依赖 `agentscope-core`，
+通过 `SubagentBinder` 方法引用接入，不把 harness 类型带入核心库。
+
+### 运行时动态变更
+
+```java
+registry.register("custom-agent", "自定义专家", myAgent); // 新增（此前不存在的名称）
+registry.replace("weather-guide", anotherAgent);          // 热替换已有名称
+registry.remove("weather-guide");                         // 移除绑定
+registry.contains("weather-guide");
+registry.size();
+```
+
+- 同名 `replace` / `register` 会在下一次 spawn 时生效，已 build 的主 Agent 无需重建；
+- 已 build 的 `HarnessAgent` 在创建时固定了子 Agent 名称集合，因此**新增名称**需要在 build
+  前注册；如果 build 之后才新增，请再次调用 `bindTo` 并重建主 Agent；
+- `remove` 以后，旧名称仍留在已经 build 的主 Agent 列表中，但真正 spawn 时会抛出
+  `IllegalStateException`，请同时重建主 Agent 以刷新列表；
+- `SubagentProvider` 每次 spawn 回调时只收到 `agent_id` 名称，不包含父会话的
+  `RuntimeContext`，因此不提供按 userId / 租户的条件路由；需要区分时请准备不同配置 key。
 
 ## 使用 `ReactAgentService`
 

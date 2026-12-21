@@ -6,6 +6,7 @@ import io.agentscope.core.model.transport.HttpTransportFactory;
 import io.github.loongmain.agent.tool.AmapTool;
 import io.github.loongmain.agent.tool.WebSearchTool;
 import io.github.loongmain.agent.tool.WeatherTool;
+import io.github.loongmain.agent.subagent.DynamicSubagentRegistry;
 import io.github.loongmain.modelrouter.chat.ChatModelRouter;
 import io.github.loongmain.modelrouter.chat.ChatModelRouterAutoConfiguration;
 import org.springframework.beans.factory.ObjectProvider;
@@ -115,6 +116,39 @@ public class ReactAgentAutoConfiguration {
                 customizers,
                 stateStoreFactory);
         return new DefaultReactAgentManager(properties, factory);
+    }
+
+    /**
+     * 将 yml 中配置的每个 ReActAgent 注册为可被 HarnessAgent 动态发现的子 Agent。
+     *
+     * <p>注册名称使用 {@code loongmain.agent.agents} 的配置 key（即 harness 的 agent_id）；
+     * 描述优先取配置中的 {@code description}，未配置时回退到 agent {@code name}，最后回退到
+     * 配置 key。依赖方在 build HarnessAgent 时调用
+     * {@code dynamicSubagentRegistry.bindTo(builder::subagentFactory)} 即可完成挂载，
+     * 无需再手写子 Agent 名称、描述或实例。</p>
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public DynamicSubagentRegistry dynamicSubagentRegistry(
+            ReactAgentManager reactAgentManager,
+            ReactAgentProperties properties) {
+        DynamicSubagentRegistry registry = new DynamicSubagentRegistry();
+        Map<String, ReactAgentProperties.AgentConfig> agents = properties.getAgents();
+        for (String agentKey : reactAgentManager.agentKeys()) {
+            ReactAgentProperties.AgentConfig agentConfig = agents == null ? null : agents.get(agentKey);
+            String description = agentKey;
+            if (agentConfig != null) {
+                if (agentConfig.getDescription() != null
+                        && !agentConfig.getDescription().trim().isEmpty()) {
+                    description = agentConfig.getDescription();
+                } else if (agentConfig.getName() != null
+                        && !agentConfig.getName().trim().isEmpty()) {
+                    description = agentConfig.getName();
+                }
+            }
+            registry.register(agentKey, description, ignored -> reactAgentManager.getAgent(agentKey));
+        }
+        return registry;
     }
 
     @Bean
