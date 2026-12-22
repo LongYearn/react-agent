@@ -48,7 +48,7 @@ io.github.loongmain.agent.memory.NamespacedAgentStateStore
 | `io.github.loongmain.agent.autoconfigure` | Spring Boot 自动配置与条件装配 | `ReactAgentAutoConfiguration`、`ReactAgentMemoryAutoConfiguration`、`HarnessAgentAutoConfiguration` |
 | `io.github.loongmain.agent.config` | `loongmain.agent.*` 配置属性与扩展点接口 | `ReactAgentProperties`、`ReactAgentToolkitCustomizer`、`HarnessAgentCustomizer` |
 | `io.github.loongmain.agent.factory` | 根据配置构建底层 Agent | `ReactAgentFactory`、`HarnessAgentFactory`、`ReactAgentInstance` |
-| `io.github.loongmain.agent.manager` | Agent 创建后的持有与生命周期管理 | `ReactAgentManager`、`DefaultReactAgentManager`、`HarnessAgentManager` |
+| `io.github.loongmain.agent.manager` | Agent 创建后的持有与生命周期管理 | `ReactAgentManager`、`DefaultReactAgentManager`、`HarnessAgentManager`、`DefaultHarnessAgentManager`|
 | `io.github.loongmain.agent.service` | 对话门面与请求/响应 DTO | `ReactAgentService`、`ReactAgentChatRequest`、`ReactAgentChatResponse` |
 | `io.github.loongmain.agent.memory` | 会话状态存储 | `ReactAgentStateStoreFactory`、`NamespacedAgentStateStore` |
 | `io.github.loongmain.agent.prompt` | 内置系统提示词 | `ReactAgentPrompts` |
