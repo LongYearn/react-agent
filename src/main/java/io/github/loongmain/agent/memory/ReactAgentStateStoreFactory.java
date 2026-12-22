@@ -1,4 +1,4 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.memory;
 
 import io.agentscope.core.state.AgentStateStore;
 

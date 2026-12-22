@@ -1,7 +1,8 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.memory;
 
 import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.agentscope.core.state.State;
+import io.github.loongmain.agent.memory.NamespacedAgentStateStore;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;

@@ -5,7 +5,7 @@ import io.agentscope.core.model.transport.HttpResponse;
 import io.agentscope.core.model.transport.HttpTransport;
 import io.agentscope.core.tool.Tool;
 import io.agentscope.core.tool.ToolParam;
-import io.github.loongmain.agent.ReactAgentProperties;
+import io.github.loongmain.agent.config.ReactAgentProperties;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 

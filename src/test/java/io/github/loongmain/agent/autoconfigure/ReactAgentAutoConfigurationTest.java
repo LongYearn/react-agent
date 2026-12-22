@@ -1,4 +1,4 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.autoconfigure;
 
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.agent.RuntimeContext;
@@ -9,7 +9,15 @@ import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.agentscope.core.state.State;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.agentscope.harness.agent.middleware.SubagentEntry;
+import io.github.loongmain.agent.autoconfigure.ReactAgentAutoConfiguration;
+import io.github.loongmain.agent.config.ReactAgentProperties;
+import io.github.loongmain.agent.manager.ReactAgentManager;
+import io.github.loongmain.agent.service.ReactAgentChatRequest;
+import io.github.loongmain.agent.service.ReactAgentChatResponse;
+import io.github.loongmain.agent.service.ReactAgentService;
 import io.github.loongmain.agent.subagent.DynamicSubagentRegistry;
+import io.github.loongmain.agent.support.StubChatModel;
+import io.github.loongmain.agent.support.StubChatModelRouter;
 import io.github.loongmain.modelrouter.chat.ChatModelRouter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

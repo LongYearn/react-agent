@@ -1,4 +1,4 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.manager;
 
 import io.agentscope.harness.agent.HarnessAgent;
 import org.slf4j.Logger;
@@ -9,14 +9,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * {@link HarnessAgentManager} 默认实现。
  */
-final class DefaultHarnessAgentManager implements HarnessAgentManager {
+public final class DefaultHarnessAgentManager implements HarnessAgentManager {
 
     private static final Logger log = LoggerFactory.getLogger(DefaultHarnessAgentManager.class);
 
     private final HarnessAgent agent;
     private final AtomicBoolean closed = new AtomicBoolean(false);
 
-    DefaultHarnessAgentManager(HarnessAgent agent) {
+    public DefaultHarnessAgentManager(HarnessAgent agent) {
         this.agent = agent;
     }
 

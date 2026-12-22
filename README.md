@@ -20,15 +20,46 @@ loongmain.agent
 主要类：
 
 ```text
-ReactAgentProperties
-ReactAgentAutoConfiguration
-ReactAgentManager
-ReactAgentService
-DynamicSubagentRegistry
-SubagentBinder
-SubagentProvider
-HarnessAgentAutoConfiguration / HarnessAgentManager / HarnessAgentCustomizer
+io.github.loongmain.agent.autoconfigure.ReactAgentAutoConfiguration
+io.github.loongmain.agent.autoconfigure.ReactAgentMemoryAutoConfiguration
+io.github.loongmain.agent.autoconfigure.HarnessAgentAutoConfiguration
+io.github.loongmain.agent.config.ReactAgentProperties
+io.github.loongmain.agent.config.HarnessAgentCustomizer
+io.github.loongmain.agent.config.ReactAgentToolkitCustomizer
+io.github.loongmain.agent.manager.ReactAgentManager
+io.github.loongmain.agent.manager.HarnessAgentManager
+io.github.loongmain.agent.service.ReactAgentService
+io.github.loongmain.agent.service.ReactAgentChatRequest
+io.github.loongmain.agent.service.ReactAgentChatResponse
+io.github.loongmain.agent.subagent.DynamicSubagentRegistry
+io.github.loongmain.agent.subagent.SubagentBinder
+io.github.loongmain.agent.subagent.SubagentProvider
+io.github.loongmain.agent.memory.ReactAgentStateStoreFactory
+io.github.loongmain.agent.memory.NamespacedAgentStateStore
 ```
+
+### 包结构
+
+按 Spring Boot Starter 的惯例把自动配置、配置属性、工厂、管理器、服务、存储等按职责分包。
+依赖方只需要 import 自己直接使用的类型：
+
+| 包 | 职责 | 主要类 |
+| --- | --- | --- |
+| `io.github.loongmain.agent.autoconfigure` | Spring Boot 自动配置与条件装配 | `ReactAgentAutoConfiguration`、`ReactAgentMemoryAutoConfiguration`、`HarnessAgentAutoConfiguration` |
+| `io.github.loongmain.agent.config` | `loongmain.agent.*` 配置属性与扩展点接口 | `ReactAgentProperties`、`ReactAgentToolkitCustomizer`、`HarnessAgentCustomizer` |
+| `io.github.loongmain.agent.factory` | 根据配置构建底层 Agent | `ReactAgentFactory`、`HarnessAgentFactory`、`ReactAgentInstance` |
+| `io.github.loongmain.agent.manager` | Agent 创建后的持有与生命周期管理 | `ReactAgentManager`、`DefaultReactAgentManager`、`HarnessAgentManager` |
+| `io.github.loongmain.agent.service` | 对话门面与请求/响应 DTO | `ReactAgentService`、`ReactAgentChatRequest`、`ReactAgentChatResponse` |
+| `io.github.loongmain.agent.memory` | 会话状态存储 | `ReactAgentStateStoreFactory`、`NamespacedAgentStateStore` |
+| `io.github.loongmain.agent.prompt` | 内置系统提示词 | `ReactAgentPrompts` |
+| `io.github.loongmain.agent.subagent` | 子 Agent 动态注册与 Harness 绑定 | `DynamicSubagentRegistry`、`SubagentBinder`、`SubagentProvider` |
+| `io.github.loongmain.agent.tool` | 内置工具及自定义 HTTP 工具支持 | `WeatherTool`、`AmapTool`、`WebSearchTool`、`HttpToolSupport` |
+| `io.github.loongmain.agent.mcp` | MCP 服务注册 | `McpServerRegistrar` |
+
+Spring Boot 自动配置入口仍通过 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`
+注册（`io.github.loongmain.agent.autoconfigure.ReactAgentAutoConfiguration` 与
+`io.github.loongmain.agent.autoconfigure.HarnessAgentAutoConfiguration`），依赖方的
+`@ComponentScan` 不需要扫描本库的包。
 
 ## 能力
 
@@ -171,6 +202,8 @@ loongmain:
 web 项目注入 `ReactAgentManager` 后可以按 key 获取任意 agent：
 
 ```java
+import io.github.loongmain.agent.manager.ReactAgentManager;
+
 @Service
 public class MyAgentFacade {
 
@@ -240,6 +273,8 @@ loongmain:
 用一行方法引用把 yml 中配置的 ReActAgent 全部注册为主 Agent 可调用的子 Agent：
 
 ```java
+import io.github.loongmain.agent.subagent.DynamicSubagentRegistry;
+
 @Resource
 private ChatModelRouter chatModelRouter;
 @Resource
@@ -315,6 +350,8 @@ classpath 上没有 `agentscope-harness`、`loongmain.agent.enabled=false` 或
 它在自动绑定之后按 Spring `@Order` 顺序执行：
 
 ```java
+import io.github.loongmain.agent.config.HarnessAgentCustomizer;
+
 @Bean
 HarnessAgentCustomizer extraSubagents(Agent myAuditorAgent) {
     return (agentId, builder) ->
@@ -325,6 +362,8 @@ HarnessAgentCustomizer extraSubagents(Agent myAuditorAgent) {
 如不想使用自动配置，也可以手工 build（此时用 `DynamicSubagentRegistry.bindTo` 方法引用接入）：
 
 ```java
+import io.github.loongmain.agent.subagent.DynamicSubagentRegistry;
+
 HarnessAgent.Builder builder = HarnessAgent.builder()
         .name("p-harness")
         .model(chatModelRouter.getModel("siliconflow"))
@@ -356,6 +395,10 @@ registry.size();
 如果只关心多轮对话，可以直接使用 `ReactAgentService`：
 
 ```java
+import io.github.loongmain.agent.service.ReactAgentChatRequest;
+import io.github.loongmain.agent.service.ReactAgentChatResponse;
+import io.github.loongmain.agent.service.ReactAgentService;
+
 @RestController
 @RequestMapping("/api/agents")
 public class AgentController {
@@ -645,6 +688,8 @@ loongmain:
 提供 `ReactAgentToolkitCustomizer` Bean，可以按 agentKey 追加自定义工具：
 
 ```java
+import io.github.loongmain.agent.config.ReactAgentToolkitCustomizer;
+
 @Bean
 ReactAgentToolkitCustomizer customTools() {
     return (agentKey, toolkit) -> {

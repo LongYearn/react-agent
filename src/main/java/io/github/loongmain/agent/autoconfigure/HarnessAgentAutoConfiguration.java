@@ -1,6 +1,12 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.autoconfigure;
 
 import io.agentscope.harness.agent.HarnessAgent;
+import io.github.loongmain.agent.config.HarnessAgentCustomizer;
+import io.github.loongmain.agent.config.ReactAgentProperties;
+import io.github.loongmain.agent.factory.HarnessAgentFactory;
+import io.github.loongmain.agent.manager.DefaultHarnessAgentManager;
+import io.github.loongmain.agent.manager.HarnessAgentManager;
+import io.github.loongmain.agent.memory.ReactAgentStateStoreFactory;
 import io.github.loongmain.agent.subagent.DynamicSubagentRegistry;
 import io.github.loongmain.modelrouter.chat.ChatModelRouter;
 import org.springframework.beans.factory.ObjectProvider;

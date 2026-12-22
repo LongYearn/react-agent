@@ -1,4 +1,4 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.manager;
 
 import io.agentscope.harness.agent.HarnessAgent;
 

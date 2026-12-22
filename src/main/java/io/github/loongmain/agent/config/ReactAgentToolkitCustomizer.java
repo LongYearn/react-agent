@@ -1,4 +1,4 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.config;
 
 import io.agentscope.core.tool.Toolkit;
 

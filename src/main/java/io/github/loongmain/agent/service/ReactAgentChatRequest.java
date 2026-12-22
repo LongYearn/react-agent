@@ -1,4 +1,4 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.service;
 
 /**
  * 多 agent 对话请求。

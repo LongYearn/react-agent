@@ -1,10 +1,14 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.factory;
 
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.tool.Toolkit;
+import io.github.loongmain.agent.config.ReactAgentProperties;
+import io.github.loongmain.agent.config.ReactAgentToolkitCustomizer;
 import io.github.loongmain.agent.mcp.McpServerRegistrar;
+import io.github.loongmain.agent.memory.ReactAgentStateStoreFactory;
+import io.github.loongmain.agent.prompt.ReactAgentPrompts;
 import io.github.loongmain.modelrouter.chat.ChatModelRouter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +22,7 @@ import java.util.Set;
 /**
  * 根据配置创建单个 ReActAgent。
  */
-final class ReactAgentFactory {
+public final class ReactAgentFactory {
 
     private static final Logger log = LoggerFactory.getLogger(ReactAgentFactory.class);
 
@@ -29,7 +33,7 @@ final class ReactAgentFactory {
     private final ReactAgentStateStoreFactory stateStoreFactory;
     private final McpServerRegistrar mcpServerRegistrar;
 
-    ReactAgentFactory(ReactAgentProperties properties,
+    public ReactAgentFactory(ReactAgentProperties properties,
                       ChatModelRouter chatModelRouter,
                       Map<String, Object> toolCatalog,
                       List<ReactAgentToolkitCustomizer> customizers,
@@ -42,7 +46,7 @@ final class ReactAgentFactory {
         this.mcpServerRegistrar = new McpServerRegistrar(properties.getMcp());
     }
 
-    ReactAgentInstance create(String agentKey, ReactAgentProperties.AgentConfig config) {
+    public ReactAgentInstance create(String agentKey, ReactAgentProperties.AgentConfig config) {
         if (agentKey == null || agentKey.isBlank()) {
             throw new IllegalArgumentException("agent key 不能为空");
         }

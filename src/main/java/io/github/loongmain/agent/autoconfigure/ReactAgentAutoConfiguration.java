@@ -1,12 +1,20 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.autoconfigure;
 
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.model.transport.HttpTransport;
 import io.agentscope.core.model.transport.HttpTransportFactory;
-import io.github.loongmain.agent.tool.AmapTool;
-import io.github.loongmain.agent.tool.WebSearchTool;
-import io.github.loongmain.agent.tool.WeatherTool;
+import io.github.loongmain.agent.config.ReactAgentProperties;
+import io.github.loongmain.agent.config.ReactAgentToolkitCustomizer;
+import io.github.loongmain.agent.factory.ReactAgentFactory;
+import io.github.loongmain.agent.manager.DefaultReactAgentManager;
+import io.github.loongmain.agent.manager.ReactAgentManager;
+import io.github.loongmain.agent.memory.ReactAgentStateStoreFactory;
+import io.github.loongmain.agent.service.DefaultReactAgentService;
+import io.github.loongmain.agent.service.ReactAgentService;
 import io.github.loongmain.agent.subagent.DynamicSubagentRegistry;
+import io.github.loongmain.agent.tool.AmapTool;
+import io.github.loongmain.agent.tool.WeatherTool;
+import io.github.loongmain.agent.tool.WebSearchTool;
 import io.github.loongmain.modelrouter.chat.ChatModelRouter;
 import io.github.loongmain.modelrouter.chat.ChatModelRouterAutoConfiguration;
 import org.springframework.beans.factory.ObjectProvider;

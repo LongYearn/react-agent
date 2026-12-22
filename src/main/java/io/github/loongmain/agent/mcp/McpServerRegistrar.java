@@ -3,7 +3,7 @@ package io.github.loongmain.agent.mcp;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.core.tool.mcp.McpClientBuilder;
 import io.agentscope.core.tool.mcp.McpClientWrapper;
-import io.github.loongmain.agent.ReactAgentProperties;
+import io.github.loongmain.agent.config.ReactAgentProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

@@ -1,6 +1,7 @@
 package io.github.loongmain.agent.subagent;
 
 import io.agentscope.core.agent.Agent;
+import io.github.loongmain.agent.manager.ReactAgentManager;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

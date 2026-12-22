@@ -2,8 +2,8 @@ package io.github.loongmain.agent.tool;
 
 import io.agentscope.core.model.transport.HttpRequest;
 import io.agentscope.core.util.JsonUtils;
-import io.github.loongmain.agent.ReactAgentProperties;
-import io.github.loongmain.agent.FakeHttpTransport;
+import io.github.loongmain.agent.config.ReactAgentProperties;
+import io.github.loongmain.agent.support.FakeHttpTransport;
 import org.junit.jupiter.api.Test;
 
 import java.net.URLEncoder;

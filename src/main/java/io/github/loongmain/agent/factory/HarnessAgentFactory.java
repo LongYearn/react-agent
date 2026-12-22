@@ -1,8 +1,11 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.factory;
 
 import io.agentscope.core.model.Model;
 import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.harness.agent.HarnessAgent;
+import io.github.loongmain.agent.config.HarnessAgentCustomizer;
+import io.github.loongmain.agent.config.ReactAgentProperties;
+import io.github.loongmain.agent.memory.ReactAgentStateStoreFactory;
 import io.github.loongmain.agent.subagent.DynamicSubagentRegistry;
 import io.github.loongmain.modelrouter.chat.ChatModelRouter;
 import org.slf4j.Logger;
@@ -15,7 +18,7 @@ import java.util.Objects;
 /**
  * 根据 {@code loongmain.agent.harness} 配置创建 HarnessAgent。
  */
-final class HarnessAgentFactory {
+public final class HarnessAgentFactory {
 
     private static final Logger log = LoggerFactory.getLogger(HarnessAgentFactory.class);
 
@@ -25,7 +28,7 @@ final class HarnessAgentFactory {
     private final DynamicSubagentRegistry subagentRegistry;
     private final List<HarnessAgentCustomizer> customizers;
 
-    HarnessAgentFactory(ReactAgentProperties properties,
+    public HarnessAgentFactory(ReactAgentProperties properties,
                         ChatModelRouter chatModelRouter,
                         ReactAgentStateStoreFactory stateStoreFactory,
                         DynamicSubagentRegistry subagentRegistry,
@@ -37,7 +40,7 @@ final class HarnessAgentFactory {
         this.customizers = customizers == null ? List.of() : List.copyOf(customizers);
     }
 
-    HarnessAgent create() {
+    public HarnessAgent create() {
         ReactAgentProperties.Harness config = properties.getHarness();
         if (config.getMaxIters() < 1) {
             throw new IllegalArgumentException(

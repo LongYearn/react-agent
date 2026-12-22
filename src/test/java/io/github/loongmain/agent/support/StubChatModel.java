@@ -1,4 +1,4 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.support;
 
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.TextBlock;
@@ -15,14 +15,14 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * 测试用模型：记录 AgentScope 发来的消息和工具列表，并返回固定文本。
  */
-final class StubChatModel implements Model {
+public final class StubChatModel implements Model {
 
     private final String name;
     private final String reply;
     private final List<List<Msg>> messageCalls = new CopyOnWriteArrayList<>();
     private final List<List<ToolSchema>> toolCalls = new CopyOnWriteArrayList<>();
 
-    StubChatModel(String name, String reply) {
+    public StubChatModel(String name, String reply) {
         this.name = name;
         this.reply = reply;
     }
@@ -45,11 +45,11 @@ final class StubChatModel implements Model {
         return name;
     }
 
-    List<List<Msg>> messageCalls() {
+    public List<List<Msg>> messageCalls() {
         return messageCalls;
     }
 
-    List<List<ToolSchema>> toolCalls() {
+    public List<List<ToolSchema>> toolCalls() {
         return toolCalls;
     }
 }

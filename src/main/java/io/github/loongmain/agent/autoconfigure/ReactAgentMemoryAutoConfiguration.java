@@ -1,4 +1,4 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.autoconfigure;
 
 import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.state.InMemoryAgentStateStore;
@@ -7,6 +7,10 @@ import io.agentscope.extensions.mongodb.state.MongoAgentStateStore;
 import io.agentscope.extensions.mysql.state.MysqlAgentStateStore;
 import io.agentscope.extensions.postgresql.state.PostgresAgentStateStore;
 import io.agentscope.extensions.redis.state.RedisAgentStateStore;
+import io.github.loongmain.agent.config.ReactAgentProperties;
+import io.github.loongmain.agent.memory.ConfiguredReactAgentStateStoreFactory;
+import io.github.loongmain.agent.memory.NamespacedAgentStateStore;
+import io.github.loongmain.agent.memory.ReactAgentStateStoreFactory;
 import io.lettuce.core.RedisClient;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -16,8 +20,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import javax.sql.DataSource;
 import java.nio.file.Path;
+import javax.sql.DataSource;
 
 /**
  * 按 {@code loongmain.agent.memory.type} 创建会话状态存储。

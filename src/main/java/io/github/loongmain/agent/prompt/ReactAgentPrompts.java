@@ -1,4 +1,4 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.prompt;
 
 /**
  * React Agent 的内置提示词。

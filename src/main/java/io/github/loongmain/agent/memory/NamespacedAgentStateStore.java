@@ -1,4 +1,4 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.memory;
 
 import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.state.State;
@@ -20,7 +20,7 @@ import java.util.Set;
  * 不同 agent 如果直接共享同一个 store，会让相同 userId/sessionId 的会话互相串扰。
  * 本类通过给 userId 增加 agent 命名空间来隔离不同 agent 的会话。
  */
-final class NamespacedAgentStateStore implements AgentStateStore {
+public final class NamespacedAgentStateStore implements AgentStateStore {
 
     private static final String PREFIX = "__react_agent__:";
     private static final String ANONYMOUS_USER = "__anon__";
@@ -28,7 +28,7 @@ final class NamespacedAgentStateStore implements AgentStateStore {
     private final String agentNamespace;
     private final AgentStateStore delegate;
 
-    NamespacedAgentStateStore(String agentKey, AgentStateStore delegate) {
+    public NamespacedAgentStateStore(String agentKey, AgentStateStore delegate) {
         if (agentKey == null || agentKey.isBlank()) {
             throw new IllegalArgumentException("agentKey 不能为空");
         }

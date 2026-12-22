@@ -1,6 +1,9 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.manager;
 
 import io.agentscope.core.ReActAgent;
+import io.github.loongmain.agent.config.ReactAgentProperties;
+import io.github.loongmain.agent.factory.ReactAgentFactory;
+import io.github.loongmain.agent.factory.ReactAgentInstance;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -12,13 +15,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * {@link ReactAgentManager} 默认实现。
  */
-class DefaultReactAgentManager implements ReactAgentManager {
+public class DefaultReactAgentManager implements ReactAgentManager {
 
     private final Map<String, ReactAgentInstance> instances;
     private final AtomicBoolean closed = new AtomicBoolean(false);
     private final String defaultAgentKey;
 
-    DefaultReactAgentManager(ReactAgentProperties properties, ReactAgentFactory factory) {
+    public DefaultReactAgentManager(ReactAgentProperties properties, ReactAgentFactory factory) {
         Map<String, ReactAgentInstance> created = new LinkedHashMap<>();
         try {
             for (Map.Entry<String, ReactAgentProperties.AgentConfig> entry

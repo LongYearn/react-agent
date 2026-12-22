@@ -1,8 +1,10 @@
-package io.github.loongmain.agent;
+package io.github.loongmain.agent.service;
 
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.Msg;
+import io.github.loongmain.agent.config.ReactAgentProperties;
+import io.github.loongmain.agent.manager.ReactAgentManager;
 import reactor.core.publisher.Mono;
 
 import java.util.Objects;
@@ -11,12 +13,12 @@ import java.util.UUID;
 /**
  * {@link ReactAgentService} 默认实现。
  */
-class DefaultReactAgentService implements ReactAgentService {
+public class DefaultReactAgentService implements ReactAgentService {
 
     private final ReactAgentManager agentManager;
     private final ReactAgentProperties properties;
 
-    DefaultReactAgentService(ReactAgentManager agentManager,
+    public DefaultReactAgentService(ReactAgentManager agentManager,
                              ReactAgentProperties properties) {
         this.agentManager = Objects.requireNonNull(agentManager, "agentManager");
         this.properties = Objects.requireNonNull(properties, "properties");
